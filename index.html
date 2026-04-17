@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EHR Foundations — Dr. Samar J. Melhem | University of Jordan</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F2FF; --card:#FFFFFF; --card2:#F8F7FE;
+  --dark:#12111A; --dark2:#2E2C3D; --muted:#6B6880;
+  --primary:#2E1760; --orange:#F4622A; --teal:#0A8A7C;
+  --gold:#D9920A; --rose:#C8165A; --indigo:#3D52C4;
+  --green:#187A4A; --plum:#6B21A8;
+  --lp:#EDE9FF; --lo:#FEF0EB; --lt:#E6F5F3; --lg:#E9F7EF;
+  --li:#EBF0FF; --lr:#FCEEF4; --lgo:#FEF7E6; --lpl:#F3E8FF;
+  --border:#E2DFF5; --shadow:0 2px 14px rgba(46,23,96,.08);
+  --shadow-lg:0 8px 32px rgba(46,23,96,.14);
+  --r:10px; --r-sm:6px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#1A1830;overflow:hidden;height:100vh;width:100vw;display:flex;flex-direction:column;}
+
+/* ── CHROME ── */
+#chrome{
+  background:#0E0C1A;border-bottom:1px solid #252240;
+  padding:8px 20px;display:flex;align-items:center;gap:14px;flex-shrink:0;z-index:100;
+}
+.cred-block{display:flex;align-items:center;gap:12px;}
+.cred-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--orange),var(--rose));
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:white;flex-shrink:0;
+}
+.cred-text .cn{font-size:12px;font-weight:700;color:#E8E4FF;letter-spacing:.2px;}
+.cred-text .ci{font-size:10px;color:#6A6888;margin-top:1px;}
+.chrome-sep{width:1px;height:28px;background:#252240;}
+#progress-wrap{flex:1;max-width:260px;height:3px;background:#252240;border-radius:2px;}
+#progress-fill{height:3px;background:linear-gradient(90deg,var(--orange),var(--rose));border-radius:2px;transition:width .4s ease;width:3.3%;}
+#slide-counter{color:#4A4870;font-size:11px;font-family:'JetBrains Mono',monospace;min-width:44px;text-align:right;}
+.cbtn{
+  background:none;border:1px solid #252240;color:#6A6888;
+  padding:4px 12px;border-radius:5px;font-size:11px;cursor:pointer;
+  font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;transition:all .15s;
+}
+.cbtn:hover{border-color:#6A6888;color:#E8E4FF;}
+.cbtn.active{border-color:var(--orange);color:var(--orange);}
+.cbtn.accent{border-color:var(--teal);color:var(--teal);}
+.cbtn.accent:hover{background:var(--teal);color:white;}
+
+/* ── STAGE ── */
+#stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;cursor:pointer;}
+#slide-scaler{transform-origin:center center;}
+#slide{width:1280px;height:720px;background:var(--bg);position:relative;overflow:hidden;flex-shrink:0;border-radius:4px;box-shadow:0 0 100px rgba(0,0,0,.6);}
+
+/* ── NOTES ── */
+#notes{background:#0E0C1A;border-top:1px solid #252240;padding:10px 24px;color:#6A6888;font-size:12.5px;line-height:1.6;max-height:90px;overflow-y:auto;flex-shrink:0;display:none;font-style:italic;}
+#notes.visible{display:block;}
+#notes strong{color:#A8A4CC;font-style:normal;}
+
+/* ── DOTS ── */
+#step-dots{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:200;pointer-events:none;}
+.sdot{width:6px;height:6px;border-radius:50%;background:#252240;transition:all .2s;}
+.sdot.done{background:var(--orange);}
+.sdot.current{background:var(--orange);width:14px;border-radius:3px;}
+
+/* ── STEP ANIMATION ── */
+.step{opacity:0;transform:translateY(16px);transition:opacity .3s ease,transform .3s ease;}
+.step.revealed{opacity:1;transform:translateY(0);}
+.step.instant{opacity:1;transform:none;transition:none;}
+.slide-in{animation:si .2s ease;}
+@keyframes si{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+
+/* ════════════════════════ LAYOUT SYSTEM ════════════════════ */
+
+/* HEADER */
+.sh{
+  position:absolute;top:0;left:0;right:0;height:94px;
+  background:var(--primary);
+  display:flex;flex-direction:column;justify-content:center;padding:0 52px;
+  border-bottom:4px solid var(--orange);
+}
+.sh h2{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:26px;font-weight:800;color:white;line-height:1.15;letter-spacing:-.4px;
+}
+.sh .hsub{font-size:14px;color:rgba(255,255,255,.5);margin-top:3px;font-weight:400;}
+.snum{position:absolute;top:12px;right:20px;font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(255,255,255,.25);}
+
+/* FOOTER */
+.sf{
+  position:absolute;bottom:0;left:0;right:0;height:36px;
+  background:var(--primary);
+  display:flex;align-items:center;padding:0 24px;
+  font-size:11px;color:rgba(255,255,255,.35);
+  letter-spacing:.2px;border-top:2px solid rgba(255,255,255,.06);
+}
+.sf .sf-cred{margin-left:auto;font-weight:600;color:rgba(255,255,255,.5);}
+
+/* CONTENT AREA */
+.ca{
+  position:absolute;
+  top:100px;bottom:40px;left:0;right:0;
+  padding:16px 44px 12px;
+  overflow:hidden;
+}
+.ca-full{padding:12px 44px 12px;}
+
+/* ── CARD ── */
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--shadow);padding:20px 24px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;width:5px;height:100%;}
+.c-or::before{background:var(--orange);}
+.c-tl::before{background:var(--teal);}
+.c-in::before{background:var(--indigo);}
+.c-gr::before{background:var(--green);}
+.c-ro::before{background:var(--rose);}
+.c-pl::before{background:var(--plum);}
+.c-go::before{background:var(--gold);}
+.c-pr::before{background:var(--primary);}
+
+/* ── TYPOGRAPHY ── */
+.t-sec{font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--orange);margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.t-sec::after{content:'';flex:1;height:1px;background:var(--border);}
+.t-head{font-family:'Instrument Serif',serif;font-size:17px;color:var(--dark);margin-bottom:6px;}
+.t-body{font-size:14.5px;color:var(--dark2);line-height:1.7;}
+.t-small{font-size:12.5px;color:var(--muted);line-height:1.6;}
+.t-label{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;}
+
+/* ── PILLS ── */
+.pill{display:inline-flex;align-items:center;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.3px;}
+.pill-pr{background:var(--lp);color:var(--primary);}
+.pill-or{background:var(--lo);color:var(--orange);}
+.pill-tl{background:var(--lt);color:var(--teal);}
+.pill-gr{background:var(--lg);color:var(--green);}
+.pill-in{background:var(--li);color:var(--indigo);}
+.pill-ro{background:var(--lr);color:var(--rose);}
+.pill-go{background:var(--lgo);color:var(--gold);}
+.pill-pl{background:var(--lpl);color:var(--plum);}
+.pill-outline{background:transparent;border:1.5px solid var(--border);color:var(--muted);}
+
+/* ── TABLE ── */
+.dt{width:100%;border-collapse:collapse;font-size:13.5px;}
+.dt th{background:var(--primary);color:white;padding:10px 14px;text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.3px;}
+.dt td{padding:9px 14px;border-bottom:1px solid var(--border);color:var(--dark2);line-height:1.5;vertical-align:top;}
+.dt tr:nth-child(even) td{background:var(--card2);}
+.dt .td-or td{background:var(--lo)!important;}
+.dt .td-tl td{background:var(--lt)!important;}
+.dt .td-in td{background:var(--li)!important;}
+.dt .td-pl td{background:var(--lpl)!important;}
+
+/* ── HBOXES ── */
+.hbox{border-radius:var(--r-sm);padding:14px 18px;font-size:14px;line-height:1.7;}
+.hbox-or{background:var(--lo);border:1.5px solid #F4C4A8;color:#7A2800;}
+.hbox-tl{background:var(--lt);border:1.5px solid #8ECCC7;color:#044A44;}
+.hbox-go{background:var(--lgo);border:1.5px solid #E8C06A;color:#5A3200;}
+.hbox-in{background:var(--li);border:1.5px solid #A8BAF0;color:#1A2A7A;}
+.hbox-pr{background:var(--lp);border:1.5px solid #B8A8E8;color:#1A0A4A;}
+
+/* ── KEY INSIGHT ── */
+.insight{background:linear-gradient(135deg,var(--lgo),#FFFDE0);border:1.5px solid var(--gold);border-left:5px solid var(--gold);border-radius:0 var(--r) var(--r) 0;padding:12px 18px;font-size:14px;font-style:italic;color:#4A3200;line-height:1.6;}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;}
+
+/* ── TITLE SLIDE ── */
+.title-bg{
+  width:100%;height:100%;
+  background:linear-gradient(135deg,#1A0A3E 0%,#2E1760 40%,#1A2A6C 100%);
+  position:relative;overflow:hidden;
+}
+.title-geo{
+  position:absolute;top:-60px;right:-60px;
+  width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(244,98,42,.15) 0%,transparent 70%);
+}
+.title-geo2{
+  position:absolute;bottom:-80px;left:-40px;
+  width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(10,138,124,.1) 0%,transparent 70%);
+}
+.title-stripe{position:absolute;top:0;right:0;width:480px;height:100%;background:rgba(255,255,255,.025);}
+.title-stripe2{position:absolute;top:0;right:0;width:8px;height:100%;background:var(--orange);}
+.title-stripe3{position:absolute;top:0;right:8px;width:3px;height:100%;background:var(--gold);}
+.title-content{position:absolute;left:0;top:0;bottom:0;width:760px;display:flex;flex-direction:column;justify-content:center;padding:60px 64px;}
+.title-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(244,98,42,.15);border:1px solid rgba(244,98,42,.4);
+  color:#FFAB85;font-size:12px;font-weight:700;padding:5px 16px;
+  border-radius:20px;letter-spacing:.5px;margin-bottom:22px;width:fit-content;
+}
+.title-main{font-family:'Instrument Serif',serif;font-size:52px;font-weight:400;color:white;line-height:1.05;letter-spacing:-.5px;margin-bottom:12px;}
+.title-main em{color:var(--orange);font-style:normal;}
+.title-sub{font-size:16px;color:rgba(255,255,255,.45);margin-bottom:36px;line-height:1.6;max-width:580px;font-weight:300;}
+.title-divider{width:60px;height:3px;background:var(--orange);border-radius:2px;margin-bottom:28px;}
+.title-cred-name{font-size:19px;font-weight:800;color:white;margin-bottom:5px;}
+.title-cred-role{font-size:13px;color:rgba(255,255,255,.45);line-height:1.8;font-weight:300;}
+.title-right{
+  position:absolute;right:0;top:0;bottom:0;width:480px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 36px;gap:14px;
+}
+.tic{
+  width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:10px;padding:16px 20px;
+}
+.tic-label{font-size:9.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:7px;}
+.tic-value{font-size:14px;color:rgba(255,255,255,.75);line-height:1.7;font-weight:300;}
+.tic-value strong{color:white;font-weight:700;}
+
+/* ── OBJECTIVES ── */
+.obj-item{display:flex;align-items:flex-start;gap:14px;padding:11px 18px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;}
+.obj-num{
+  width:40px;height:40px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;
+}
+.obj-text{font-size:15px;color:var(--dark2);line-height:1.6;padding-top:9px;}
+
+/* ── ARCHITECTURE LAYERS ── */
+.arch-row{display:flex;align-items:stretch;gap:0;margin-bottom:5px;border-radius:var(--r-sm);overflow:hidden;}
+.arch-num{width:44px;min-height:46px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:white;flex-shrink:0;}
+.arch-main{flex:1;padding:8px 14px;}
+.arch-title{font-size:13.5px;font-weight:700;color:white;margin-bottom:1px;}
+.arch-sub{font-size:10.5px;color:rgba(255,255,255,.55);}
+.arch-pharma{background:var(--card);padding:8px 12px;width:300px;flex-shrink:0;border-left:1px solid var(--border);overflow:hidden;}
+.arch-pharma p{font-size:11.5px;color:var(--dark2);line-height:1.45;overflow:hidden;}
+
+/* ── EHR INTERFACE ── */
+.ehr-topbar{
+  background:#1A1A2E;border-radius:6px 6px 0 0;padding:7px 14px;
+  display:flex;align-items:center;gap:10px;
+}
+.ehr-dot{width:10px;height:10px;border-radius:50%;}
+.ehr-url{
+  background:rgba(255,255,255,.08);border-radius:4px;
+  padding:3px 12px;flex:1;max-width:420px;
+  color:#8888AA;font-family:'JetBrains Mono',monospace;font-size:10px;
+}
+.ehr-frame{border:1.5px solid var(--border);border-radius:0 0 6px 6px;overflow:hidden;background:white;}
+
+/* Hakeem-style EHR */
+.hkm-bar{background:#0F3D2A;padding:7px 14px;display:flex;align-items:center;justify-content:space-between;}
+.hkm-bar .logo{color:white;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px;}
+.hkm-tabs{background:#0A2E1E;display:flex;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.06);}
+.hkm-tab{padding:7px 14px;font-size:11px;color:rgba(255,255,255,.4);cursor:pointer;}
+.hkm-tab.on{color:#5ECBA1;border-bottom:2px solid #5ECBA1;}
+.hkm-banner{background:#E8F5EE;padding:10px 14px;border-bottom:1px solid #BDDECE;display:flex;align-items:center;gap:12px;}
+.hkm-av{width:38px;height:38px;border-radius:50%;background:#0A8A7C;display:flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:800;flex-shrink:0;}
+.hkm-th{background:#1E5738;color:white;padding:6px 10px;font-size:10px;font-weight:700;letter-spacing:.3px;}
+.hkm-td{padding:6px 10px;border-bottom:1px solid #EEE8E0;font-size:11px;color:#2A2018;font-family:'JetBrains Mono',monospace;}
+.hkm-tr-alt td, tr.alt .hkm-td{background:#FAF7F2!important;}
+.hkm-red{color:#B91C1C;font-weight:700;}
+.hkm-amber{color:#92400E;font-weight:700;}
+.hkm-green{color:#166534;font-weight:600;}
+.hkm-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:9.5px;font-weight:700;}
+.hkm-badge-red{background:#FEE2E2;color:#991B1B;}
+.hkm-badge-amber{background:#FEF3C7;color:#92400E;}
+.hkm-badge-green{background:#DCFCE7;color:#166534;}
+
+/* ── STAT CARD ── */
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 14px;text-align:center;box-shadow:var(--shadow);}
+.stat-num{font-family:'Instrument Serif',serif;font-size:42px;line-height:1;margin-bottom:5px;}
+.stat-lbl{font-size:13px;color:var(--muted);line-height:1.4;}
+
+/* ── TIMELINE ── */
+.tl{display:flex;gap:0;align-items:stretch;}
+.tl-item{flex:1;padding:14px 16px 14px 0;border-top:3px solid var(--border);position:relative;}
+.tl-item::before{content:'';position:absolute;top:-8px;left:0;width:13px;height:13px;border-radius:50%;background:var(--border);}
+.tl-item.on{border-top-color:var(--orange);}
+.tl-item.on::before{background:var(--orange);}
+.tl-era{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--orange);margin-bottom:3px;letter-spacing:.3px;}
+.tl-name{font-size:13px;font-weight:700;color:var(--dark);margin-bottom:3px;}
+.tl-desc{font-size:11.5px;color:var(--muted);line-height:1.5;}
+
+/* ── CHECKLIST ── */
+.cl-item{display:flex;align-items:flex-start;gap:10px;padding:9px 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:7px;}
+.cl-icon{width:22px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px;}
+.cl-ok{background:var(--lg);color:var(--green);}
+.cl-flag{background:var(--lr);color:var(--rose);}
+.cl-warn{background:var(--lgo);color:var(--gold);}
+.cl-text{font-size:13px;color:var(--dark2);line-height:1.5;}
+
+/* ── CASE STEPS ── */
+.cs{border-radius:var(--r);overflow:hidden;border:1px solid var(--border);margin-bottom:12px;box-shadow:var(--shadow);}
+.cs-hd{padding:11px 18px;display:flex;align-items:center;gap:10px;}
+.cs-hd .csn{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:white;flex-shrink:0;}
+.cs-hd .cst{font-size:14px;font-weight:700;color:white;}
+.cs-bd{background:var(--card);padding:14px 18px;}
+.cs-body{font-size:13.5px;color:var(--dark2);line-height:1.6;margin-bottom:7px;}
+.cs-q{font-size:13px;font-style:italic;color:var(--indigo);}
+
+/* ── SELF-CHECK ── */
+.qb{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;margin-bottom:9px;overflow:hidden;}
+.qn{font-family:'Instrument Serif',serif;font-size:22px;color:var(--orange);float:left;margin-right:12px;line-height:1.4;}
+.qt{font-size:14.5px;color:var(--dark);line-height:1.6;}
+.qh{font-size:12.5px;font-style:italic;color:var(--muted);margin-top:5px;padding-left:30px;}
+
+/* ── FLOW ARROWS ── */
+.flow-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.flow-from,.flow-to{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap;}
+.flow-arrow{color:var(--muted);font-size:16px;flex-shrink:0;}
+.flow-msg{flex:1;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);text-align:center;background:var(--card2);padding:4px 10px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ── ROADMAP CARD ── */
+.rm-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 16px;box-shadow:var(--shadow);}
+.rm-letter{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;margin-bottom:10px;font-family:'Instrument Serif',serif;}
+.rm-title{font-size:15px;font-weight:800;color:var(--dark);margin-bottom:4px;}
+.rm-sub{font-size:12.5px;color:var(--muted);line-height:1.4;}
+.rm-time{font-size:11px;font-weight:700;color:var(--orange);margin-top:8px;font-family:'JetBrains Mono',monospace;}
+
+/* ── DOWNLOAD BTN ── */
+.dl-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,var(--teal),#0FA898);
+  color:white;border:none;padding:13px 28px;border-radius:8px;
+  font-size:14.5px;font-weight:700;cursor:pointer;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  box-shadow:0 4px 20px rgba(10,138,124,.35);transition:all .2s;
+}
+.dl-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(10,138,124,.45);}
+
+/* ── INTERACTIVE CASE ── */
+.ic-badge{display:inline-flex;align-items:center;gap:8px;padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;margin-bottom:10px;}
+.ic-scenario{border-radius:8px;padding:14px 18px;font-size:14px;line-height:1.7;margin-bottom:14px;}
+.ic-scenario code{background:rgba(0,0,0,.08);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12.5px;}
+.ic-q-wrap{border:1.5px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:10px;box-shadow:var(--shadow);}
+.ic-q-hd{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);cursor:pointer;user-select:none;transition:background .15s;}
+.ic-q-hd:hover{background:var(--card2);}
+.ic-q-num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;}
+.ic-q-text{font-size:14px;font-weight:600;color:var(--dark);flex:1;line-height:1.4;}
+.ic-q-chevron{font-size:18px;color:var(--muted);transition:transform .2s;flex-shrink:0;}
+.ic-q-chevron.open{transform:rotate(180deg);}
+.ic-answer{display:none;background:var(--card);border-top:1px solid var(--border);}
+.ic-answer.open{display:block;}
+.ic-answer-inner{padding:14px 18px 12px;}
+.ic-a-text{font-size:13.5px;color:var(--dark2);line-height:1.75;margin-bottom:12px;white-space:pre-line;}
+.ic-tip{border-radius:6px;padding:10px 14px;font-size:13px;line-height:1.6;}
+.ic-pat-bar{display:flex;gap:14px;align-items:center;background:var(--primary);border-radius:8px;padding:11px 18px;margin-bottom:14px;}
+.ic-pat-av{width:38px;height:38px;border-radius:50%;background:var(--orange);color:white;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ic-pat-info .n{font-size:15px;font-weight:700;color:white;}
+.ic-pat-info .d{font-size:12px;color:rgba(255,255,255,.55);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+
+</style>
+</head>
+<body>
+
+<!-- CHROME -->
+<div id="chrome">
+  <div class="cred-block">
+    <div class="cred-avatar">SM</div>
+    <div class="cred-text">
+      <div class="cn">Dr. Samar J. Melhem</div>
+      <div class="ci">School of Pharmacy · University of Jordan · sa.melhem@ju.edu.jo · Office 225</div>
+    </div>
+  </div>
+  <div class="chrome-sep"></div>
+  <div id="progress-wrap"><div id="progress-fill"></div></div>
+  <div id="slide-counter">1 / 30</div>
+  <div class="chrome-sep"></div>
+  <button class="cbtn" onclick="toggleNotes()" id="nbtn">Notes (N)</button>
+  <button class="cbtn" onclick="toggleFullscreen()">⛶ Full (F)</button>
+  <button class="cbtn accent" onclick="generateDOCX()">⬇ DOCX</button>
+</div>
+
+<div id="stage">
+  <div id="slide-scaler"><div id="slide"></div></div>
+</div>
+<div id="step-dots"></div>
+<div id="notes"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+// ══════════════════════════════════════════════
+// SLIDE DATA
+// ══════════════════════════════════════════════
+const SL=[
+{id:1,type:'title',notes:'Welcome to EHR Foundations. 60-minute lecture + 15-minute discussion. This lecture directly prepares students for Workshop 1 (breakout rooms) and Workshop 2 (interactive module).'},
+{id:2,type:'objectives',title:'Learning Objectives',sub:'By the end of this lecture you will be able to:',
+items:[
+{col:'or',n:'01',t:'Distinguish EMR, EHR, PHR and EPR — and identify their specific pharmacy implications'},
+{col:'tl',n:'02',t:'Map the six-layer EHR technical architecture to real pharmacy workflow decisions'},
+{col:'in',n:'03',t:'Critically read a real EHR patient summary screen as a pharmacy professional'},
+{col:'gr',n:'04',t:'Apply Hakeem\'s national features to a multi-facility medication continuity case'},
+{col:'ro',n:'05',t:'Evaluate data quality, security controls, and RBAC in EHR-based pharmacy practice'},
+],
+notes:'Five objectives. Each maps to a section. Objectives 3 and 4 are demonstrated live on slides 12–14. All five connect directly to Workshop 1 stations.'},
+
+{id:3,type:'roadmap',title:'Lecture Roadmap',sub:'Six sections · 60 minutes',
+items:[
+{l:'A',c:'or',t:'Foundations',s:'Definitions · Evolution · Types',tm:'10 min'},
+{l:'B',c:'tl',t:'Architecture',s:'6-layer EHR stack',tm:'10 min'},
+{l:'C',c:'in',t:'Real Interfaces',s:'OpenEMR · OpenMRS · Hakeem',tm:'12 min'},
+{l:'D',c:'gr',t:'Clinical Practice',s:'Data quality · Documentation · RBAC',tm:'12 min'},
+{l:'E',c:'ro',t:'Applied Case',s:'Hussain · Hakeem medication continuity',tm:'10 min'},
+{l:'F',c:'go',t:'Integration & Future',s:'Standards · Pharmacy IT · AI',tm:'6 min'},
+],
+notes:'Return to this roadmap between sections to orient students to where they are in the lecture.'},
+
+{id:4,type:'health-record',title:'What Is a Health Record?',sub:'From paper to digital — understanding the foundation',
+def:'A systematic, chronological documentation of a patient\'s health status, medical history, diagnoses, treatment plans, clinical findings, and responses to therapy.',
+why:[
+{t:'Medication Safety',b:'Complete history is the pharmacist\'s primary tool for preventing ADRs, interactions, and duplications'},
+{t:'Care Continuity',b:'Records bridge every transition: hospital → clinic → community pharmacy'},
+{t:'Clinical Decision Support',b:'EHR-linked alerts depend entirely on record accuracy and completeness'},
+{t:'Legal Accountability',b:'Every pharmacist documentation entry is a legal record with your name attached'},
+{t:'Quality & Outcomes',b:'Records power surveillance, stewardship, and population health analytics'},
+],
+timeline:[
+{era:'Pre-1960s',name:'Paper Charts',desc:'Manual notes, siloed per provider',on:false},
+{era:'1960s–80s',name:'Mainframe Systems',desc:'First computerised records',on:false},
+{era:'1980s–2000s',name:'EMR Systems',desc:'Departmental digital records',on:false},
+{era:'2000s–Now',name:'EHR & HIE',desc:'Interoperable, multi-facility',on:true},
+{era:'Future',name:'AI-Enhanced EHR',desc:'Predictive analytics, ambient AI',on:true},
+],
+notes:'Key framing: the record is simultaneously a communication tool, a legal document, and a safety system. This triple role defines the pharmacist\'s responsibility.'},
+
+{id:5,type:'comparison',title:'EMR · EHR · PHR · EPR — Know the Differences',sub:'Four terms, four distinct systems — critical for pharmacy practice',
+rows:[
+{a:'Scope',emr:'Single organisation',ehr:'Across organisations & settings',phr:'Patient-defined boundaries',epr:'One institution/enterprise'},
+{a:'Control',emr:'Organisation / clinicians',ehr:'Authorised providers',phr:'Patient-controlled',epr:'Institution / clinical team'},
+{a:'Sharing',emr:'Limited — information silos',ehr:'Interoperable by design',phr:'Patient-managed sharing',epr:'Limited to enterprise'},
+{a:'Key Feature',emr:'Digital chart replacement',ehr:'Longitudinal + interoperable',phr:'Patient engagement & self-management',epr:'Integrated clinical modules'},
+{a:'Pharmacy Use',emr:'Internal med order history',ehr:'Cross-facility reconciliation',phr:'Patient-reported med lists',epr:'Inpatient med administration'},
+{a:'Jordan Example',emr:'Private clinic system',ehr:'Hakeem (MOH + RMS + KHCC)',phr:'My Hakeem portal',epr:'JUH internal hospital system'},
+],
+insight:'EHR = interoperability by design. Always ask: "Can this record follow the patient across facilities?" If yes → EHR.',
+notes:'The Jordan Example row is the most memorable. Ask students: Which system does your family clinic use?'},
+
+{id:6,type:'deep-dive',title:'EMR Deep Dive — The Single-Facility Digital Record',sub:'Where most pharmacies in Jordan still operate',
+col:'or',icon:'🏥',label:'EMR',
+def:'A digital version of the paper chart — created, managed, and consulted by a single authorised organisation. Does NOT share outside its walls.',
+features:[
+{t:'Provider-Controlled',b:'The healthcare organisation owns and manages the record. Patients typically cannot access or edit it.'},
+{t:'Single-Facility Scope',b:'Data stays within one clinic, hospital, or practice. No automatic sharing with outside providers.'},
+{t:'Functional Modules',b:'Scheduling, billing, clinical documentation, prescribing, and sometimes dispensing — all within one facility.'},
+{t:'No Interoperability',b:'EMRs are designed as digital islands. Each system speaks only to itself.'},
+],
+pharmacy:'Pharmacists using only an EMR cannot see what was prescribed at the patient\'s other providers — a critical medication reconciliation risk.',
+examples:['Small private clinic in Amman with a stand-alone system','Single-hospital HIS without inter-facility connectivity','Legacy specialty clinic system'],
+notes:'Many small clinics and community pharmacies in Jordan operate at EMR level. Hakeem was created to bridge these islands.'},
+
+{id:7,type:'deep-dive',title:'EHR Deep Dive — Interoperability by Design',sub:'The system that makes cross-facility care possible',
+col:'tl',icon:'🌐',label:'EHR',
+def:'A real-time, patient-centred record that makes information available instantly and securely to authorised users across multiple organisations and settings.',
+features:[
+{t:'Multi-Organisation Access',b:'Any clinician at any participating facility retrieves the same patient record using a unique identifier — the national ID.'},
+{t:'Longitudinal Record',b:'Builds a complete health history from multiple encounter sources — not just the last visit.'},
+{t:'Interoperability Standards',b:'Uses HL7 FHIR, HL7 v2, SNOMED CT, LOINC, and RxNorm to ensure different systems can exchange data meaningfully.'},
+{t:'Clinical Decision Support',b:'Drug-allergy alerts, interaction warnings, dose-range checks — across all prescribers and all facilities.'},
+],
+pharmacy:'The EHR gives the pharmacist the full medication history — not just what was prescribed here, but everywhere the patient has been treated.',
+examples:['Hakeem — Jordan\'s national EHR (MOH + RMS + KHCC)','Epic with HIE connectivity (USA)','NHS Spine (UK)'],
+notes:'Emphasise: EHR is not a better EMR — it is architecturally different. Interoperability is the design principle, not a feature you add later.'},
+
+{id:8,type:'two-up',title:'PHR & EPR — Patient-Controlled and Enterprise Records',sub:'Completing the four-system picture',
+left:{lbl:'PHR',col:'in',icon:'📱',title:'Personal Health Record',
+def:'A patient-controlled, self-managed record compiled from multiple sources including provider data, wearables, and self-entry.',
+points:['Patient creates, owns, and controls access','May integrate with clinical EHRs (e.g., My Hakeem)','Includes self-reported meds, vitals, symptoms','NOT legally authoritative — must be reconciled','Risk: incorrect trade/generic names, guessed doses'],
+jor:'My Hakeem portal — patients access their Hakeem data and self-report additional information'},
+right:{lbl:'EPR',col:'pl',icon:'🏦',title:'Electronic Patient Record',
+def:'An enterprise-wide record integrating all departments within one healthcare institution — more comprehensive than EMR but NOT externally interoperable.',
+points:['Connects pharmacy, nursing, lab, radiology within one institution','Operated by the institution — not the patient','More comprehensive than EMR — covers all in-hospital clinical data','Does NOT share with external organisations','Typical of large teaching hospitals'],
+jor:'Jordan University Hospital\'s HIS — covers all JUH departments but does not connect to external facilities'},
+notes:'Students confuse PHR (patient-owned) with the patient portal (access layer). My Hakeem is both — a patient portal that also accepts PHR input.'},
+
+{id:9,type:'architecture',title:'EHR Technical Architecture — The Layered Stack',sub:'Understanding what is under the hood for pharmacy professionals',
+layers:[
+{n:6,t:'User Interface Layer',s:'Web · Mobile · Desktop',col:'or',ph:'Where pharmacists interact with medication lists, orders, alerts, and allergy checks. Poor UI design is a direct patient safety risk.'},
+{n:5,t:'Application Services Layer',s:'CPOE · Medication reconciliation · CDS · Allergy checking',col:'tl',ph:'Where clinical decision support runs. Drug-allergy, drug-drug, and renal-dosing checks execute here. This layer must have complete medication data.'},
+{n:4,t:'Clinical Data Repository',s:'Structured data · Free-text documents · Multimedia',col:'in',ph:'Where all medication history, allergies, and labs are stored. Free-text entries, duplicates, and missing doses originate here.'},
+{n:3,t:'Integration / Interface Layer',s:'HL7 v2 · FHIR APIs · Interface engine · HIE',col:'gr',ph:'Connects to external lab systems, dispensing systems, and other facilities. Without this, Hakeem cannot share data between MOH and RMS.'},
+{n:2,t:'Security & Governance',s:'Authentication · Encryption · Audit trails · RBAC',col:'ro',ph:'Controls who can view, edit, verify, or dispense. RBAC defines pharmacist vs. technician vs. physician permissions — enforced here.'},
+{n:1,t:'Infrastructure',s:'Servers · Network · Cloud · Backup · DR',col:'pl',ph:'When infrastructure fails, downtime protocols activate. Pharmacists must have printed backup procedures ready and practised.'},
+],
+notes:'Teaching tip: Work bottom-up when explaining (data stored → secured → integrated → processed → displayed). When troubleshooting, ask: which layer is responsible?'},
+
+{id:10,type:'components',title:'Core EHR Components — What Every Pharmacist Must Navigate',sub:'The functional modules that define a clinical EHR',
+comps:[
+{icon:'💊',t:'Computerised Prescriber Order Entry (CPOE)',col:'or',pill:'Entry point',b:'Digital prescribing replacing handwritten Rx. Reduces transcription errors. The pharmacist\'s primary incoming data source.'},
+{icon:'🔔',t:'Clinical Decision Support (CDS)',col:'tl',pill:'Safety net',b:'Alert engine firing on drug-allergy, drug-drug, dose-range, and renal-dosing rules. The pharmacist is the last safety net AFTER CDS.'},
+{icon:'📋',t:'Medication Reconciliation Module',col:'in',pill:'Transitions',b:'Compares lists across transitions of care. Identifies discrepancies between admission meds, inpatient orders, and discharge prescriptions.'},
+{icon:'🔒',t:'Role-Based Access Control (RBAC)',col:'gr',pill:'Accountability',b:'Defines who can read, create, verify, or dispense. Technician ≠ pharmacist ≠ physician. Separation of duties enforced here.'},
+],
+notes:'Each component maps to a pharmacy workflow. CPOE = incoming. CDS = intervention trigger. MedRec = your reconciliation tool. RBAC = your legal boundary.'},
+
+{id:11,type:'data-types',title:'Clinical Data Types — What Lives in the EHR',sub:'Understanding data structure is essential for medication safety',
+types:[
+{type:'Structured',col:'tl',icon:'▣',
+def:'Coded, standardised fields using controlled vocabularies',
+examples:['RxNorm-coded drug name + dose + route + frequency','SNOMED-coded allergy substance + reaction type','LOINC-coded lab results with reference ranges'],
+safe:'✅ Machine-readable · Searchable · Alertable · Safe for CDS'},
+{type:'Narrative / Free Text',col:'ro',icon:'📝',
+def:'Unstructured clinical notes and descriptions — not coded',
+examples:['"pain killer PRN" — no drug, dose, route, or code','"sulfa — bad reaction 2019" instead of SNOMED code','Clinical note: "on some blood thinner"'],
+safe:'⚠ Dangerous — automated CDS CANNOT parse free text'},
+{type:'Hybrid',col:'go',icon:'🔀',
+def:'Coded header + free-text description fields',
+examples:['Coded drug + free-text dosing instruction','Structured allergy entry + free-text reaction narrative'],
+safe:'⚠ CDS uses coded portion only — free-text addenda may hide critical clinical information'},
+],
+model:['Drug name (RxNorm coded)','Dose (numeric + unit)','Route (coded)','Frequency (coded)','Start date','Stop/review date','Prescriber ID','Indication','Source (facility + encounter)'],
+notes:'Free text is the single biggest source of medication errors in EHR environments. Students should identify a free-text entry on sight and know to flag it.'},
+
+{id:12,type:'openemr',title:'Real EHR Interface: OpenEMR — A Pharmacist\'s Reading Guide',sub:'What to look for and what are the red flags',
+notes:'Live demo slide. Walk through each numbered section. Ask: "What would you check first?" Expected: allergy list completeness, then medication currency.'},
+
+{id:13,type:'openmrs',title:'Real EHR Interface: OpenMRS — Modular Dashboard Architecture',sub:'Widget-based EHR design and pharmacy navigation',
+notes:'OpenMRS is used in 42+ countries. Its modular design illustrates the architecture layers from slide 9. Each widget has its own data adapter.'},
+
+{id:14,type:'hakeem',title:'Hakeem — Jordan\'s National EHR Programme',sub:'Real-world national implementation right here in Jordan',
+stats:[
+{n:'2009',l:'Launch Year\nKing Abdullah II Initiative',col:'or'},
+{n:'346+',l:'Healthcare Facilities\nNationwide',col:'tl'},
+{n:'74,000+',l:'Healthcare Professionals\nTrained',col:'in'},
+{n:'7M+',l:'Patient Records\nRegistered',col:'ro'},
+],
+facts:[
+{i:'⚙️',t:'Technology Platform',d:'Built on VistA — open-source EHR of the US Veterans Affairs — adapted for Jordan\'s national context'},
+{i:'🔑',t:'Access Model',d:'Clinicians access any patient record using the national ID at any participating facility — no paper files'},
+{i:'💊',t:'Clinical Data',d:'Medications · Allergies · Labs · Radiology · Examinations · Surgery · Appointments · Immunizations'},
+{i:'🏛️',t:'Governance',d:'Managed by EHS (Electronic Health Solutions) — a Jordanian non-profit covering MOH, RMS, and KHCC'},
+{i:'📱',t:'My Hakeem',d:'Patient portal giving access to own records: labs, meds, allergies, radiology, appointments'},
+{i:'🔬',t:'2024 Expansion',d:'USTDA grant supporting AI integration, expanded facility coverage, and improved data management'},
+],
+notes:'Most important EHR system for Jordan-based pharmacists. Key limitation: shows records from all facilities but pharmacist cannot update another facility\'s records.'},
+
+{id:15,type:'hakeem-apps',title:'Hakeem Digital Services — Patient & Clinician Apps',sub:'My Hakeem (patient portal) · Dr@Hakeem (clinician mobile app)',
+notes:'My Hakeem launched ~2015. Dr@Hakeem Android/iOS app launched for MOH and RMS physicians. Both use national ID to access the same database.'},
+
+{id:16,type:'four-pillars',title:'Documentation in EHR — Four Critical Themes',sub:'What makes documentation professionally and legally valid',
+pillars:[
+{icon:'⏱',col:'or',t:'Timeliness',b:'Documented at the point of care or within a defined window. Delayed documentation creates legal risk and patient safety gaps. In Hakeem, every entry is timestamped automatically.'},
+{icon:'🎯',col:'tl',t:'Accuracy',b:'Correct data in correct fields. Drug names must be coded, doses complete, allergies must include reaction type and severity. Free text creates dangerous gaps.'},
+{icon:'✅',col:'in',t:'Completeness',b:'All required fields populated. A medication entry without dose, route, frequency, and prescriber is clinically incomplete and cannot drive CDS safely.'},
+{icon:'🔗',col:'gr',t:'Source Attribution',b:'Who documented, which facility, which encounter. In Hakeem, source matters — a record from Facility A may conflict with Facility B.'},
+],
+pharmacy:'The pharmacist\'s documentation is a legal record of clinical intervention. Every verification, flag, and reconciliation note has your name and timestamp attached.',
+notes:'These four pillars are assessment criteria for documentation-based assignments and pharmacy board competencies.'},
+
+{id:17,type:'data-quality',title:'EHR Data Quality — The Pharmacist\'s Problem',sub:'Five dimensions of data quality with direct pharmacy consequences',
+dims:[
+{d:'Completeness',col:'ro',i:'🧩',def:'All required data elements are present',fail:'Atorvastatin 20mg with no dose field or route',cons:'Dispensing system cannot generate label; pharmacist must interrupt workflow to query prescriber'},
+{d:'Accuracy',col:'or',i:'🎯',def:'Data correctly represents clinical reality',fail:'"NKDA" recorded when patient has penicillin allergy',cons:'Drug-allergy check fails; cross-reacting cephalosporin dispensed without alert'},
+{d:'Timeliness',col:'go',i:'⏱',def:'Data is current — reflects present clinical state',fail:'Medication list not updated since last admission 12 weeks ago',cons:'Pharmacist reconciles against outdated list; misses new prescriptions from other facilities'},
+{d:'Consistency',col:'in',i:'🔄',def:'Same data recorded the same way across facilities',fail:'Metformin 500mg BID at Facility A vs 1000mg OD at Facility B — both Active',cons:'Duplicate therapy. Patient taking both. No automated alert — they appear as separate entries.'},
+{d:'Traceability',col:'pl',i:'🔍',def:'Origin and modification history of data is visible',fail:'"pain killer PRN" — no drug, dose, prescriber, or date',cons:'Cannot reconcile · Cannot audit · Cannot verify · Pharmacist cannot proceed safely'},
+],
+notes:'Data quality is the pharmacist\'s daily battle in EHR environments. Ask students to recall free-text examples they have personally observed.'},
+
+{id:18,type:'security',title:'Privacy, Security & Audit Trails in EHR',sub:'Pharmacists are accountable for every action they take in the system',
+controls:[
+{i:'🔐',t:'Authentication',col:'in',b:'Multi-factor login. Every access is linked to a user identity. Shared passwords violate accountability and are a disciplinary offence.'},
+{i:'🛡',t:'Role-Based Access Control',col:'tl',b:'Pharmacist: verify + dispense. Technician: prepare only. Physician: prescribe. No role can perform another\'s actions without documented override.'},
+{i:'📜',t:'Audit Trail',col:'or',b:'Every view, edit, delete, and override is logged with timestamp, user ID, and before/after values. Audit trails are immutable.'},
+{i:'🔒',t:'Encryption',col:'ro',b:'Data at rest and in transit is encrypted. Accessing patient data on an unsecured connection or leaving printouts unattended is a breach.'},
+],
+rbac:[
+{a:'View medication list',ph:'✅',tc:'✅',dr:'✅',in:'✅'},
+{a:'Verify (sign off) order',ph:'✅',tc:'❌',dr:'❌',in:'⚠'},
+{a:'Edit allergy list',ph:'⚠',tc:'❌',dr:'✅',in:'❌'},
+{a:'Dispense medication',ph:'✅',tc:'⚠',dr:'❌',in:'❌'},
+{a:'Access audit trail',ph:'✅',tc:'❌',dr:'❌',in:'❌'},
+{a:'Break-glass emergency',ph:'✅',tc:'❌',dr:'✅',in:'❌'},
+],
+notes:'Break-glass access: temporary elevated access for emergencies — creates an automatic supervisory alert. Audit trails are used in disciplinary and legal proceedings.'},
+
+{id:19,type:'challenges',title:'EHR Implementation Challenges & Mitigations',sub:'Why EHR projects fail — and what pharmacy can do about it',
+chs:[
+{c:'Resistance to Change',i:'🧱',col:'ro',ca:'Clinicians accustomed to paper; perceived documentation time increase',mi:'Phased rollout · Clinical champions · Demonstrating time savings at 6 months'},
+{c:'Data Migration',i:'📦',col:'or',ca:'Legacy records incompatible; duplicate patients; incomplete paper records',mi:'Data mapping protocol · Patient identity matching rules · Audit before go-live'},
+{c:'Interoperability Gaps',i:'🔗',col:'in',ca:'Different standards; vendor lock-in; incomplete interface implementations',mi:'FHIR API adoption · National HIE governance · Mandatory interface certification'},
+{c:'Alert Fatigue',i:'🔔',col:'pl',ca:'Too many low-priority alerts; > 90% override rates reduce safety impact',mi:'Alert tiering (hard stop/soft stop) · Pharmacist-led alert tuning committee quarterly'},
+{c:'Downtime Risk',i:'⚡',col:'tl',ca:'System failure due to maintenance, cyberattack, or connectivity loss',mi:'Printed backup lists · Trained downtime procedures · Post-downtime reconciliation protocol'},
+],
+notes:'Jordan-specific: Hakeem experienced connectivity challenges in early years. Pharmacy students must be prepared for hybrid paper/digital workflows.'},
+
+{id:20,type:'case',title:'Hakeem Applied Case: Medication Continuity Across Facilities',sub:'Applying EHR concepts to a real Jordanian clinical scenario',
+scenario:'Hussain Mohammad, 58M, DM2 + HTN + CKD Stage 3, National ID 9876-543-210. Visited three MOH facilities in one month. The pharmacy team must ensure medication continuity and prevent duplicate therapy.',
+steps:[
+{n:1,col:'tl',i:'🔍',t:'Access the Unified Medication List',b:'Pharmacist logs in to Hakeem using national ID 9876-543-210. Retrieves the unified list showing entries from all three facilities.',q:'What data quality checks would you apply before accepting this list as complete?'},
+{n:2,col:'ro',i:'⚠',t:'Identify Discrepancies',b:'The list shows Metformin 500mg BID from Facility A (6 weeks ago) AND Metformin 1000mg OD from Facility B (3 weeks ago) — both marked Active. Plus allergy conflict: "sulfa — rash" vs. NKDA.',q:'What is the most likely cause of the dose discrepancy? What is the safe pharmacist action in Hakeem?'},
+{n:3,col:'or',i:'🔬',t:'Check Allergy Documentation',b:'The NKDA at Facility C was made without reviewing Facility A\'s record. CKD Stage 3 also affects which medications can be safely used — both metformin and the conflict matter.',q:'Which allergy entry is safer to trust? What does CKD Stage 3 mean for this medication list?'},
+{n:4,col:'pl',i:'📋',t:'Document the Reconciliation',b:'Pharmacist resolves discrepancies, contacts prescribers, codes the sulfa allergy correctly, and documents the reconciliation with source, timestamp, and clinical rationale.',q:'Which Hakeem features (audit trail, RBAC, CDS) are exercised here, and why do they matter legally?'},
+],
+notes:'This case ties together: Hakeem access model, data quality, medication reconciliation, and documentation. Walk through interactively — pause at each question.'},
+
+{id:21,type:'rbac-detail',title:'Patient Identity Management & RBAC in EHR',sub:'How Hakeem knows who the patient is — and who can do what',
+identity:[
+{l:'Master Patient Index (MPI)',b:'Central registry linking a patient\'s records across all facilities. Hakeem uses Jordan\'s national ID as the MPI key — eliminating duplicate records across MOH, RMS, and KHCC.'},
+{l:'Patient Matching Challenges',b:'Name variations (Mohammad / Mohammed), DOB errors, expired IDs. Unmatched records create information silos even within a national EHR.'},
+{l:'Merge & Split Workflows',b:'When duplicate records are detected, a supervised merge process consolidates them. Requires authorisation and creates an audit trail entry.'},
+],
+notes:'RBAC case study: If a technician uses a pharmacist\'s credentials to verify an order, legal accountability falls on the pharmacist — regardless of who physically acted.'},
+
+{id:22,type:'med-rec',title:'Medication Reconciliation as a Technical Workflow',sub:'How the EHR enables — but does not replace — clinical judgement',
+steps:[
+{s:'Collect',d:'Retrieve complete medication list from all sources: Hakeem (all facilities), patient interview, pharmacy dispensing history, wearables/PHR data',w:'Pharmacist + Technician'},
+{s:'Compare',d:'Identify discrepancies: omissions, duplications, dose differences, route changes, discontinued drugs still marked active',w:'Pharmacist'},
+{s:'Clarify',d:'Contact prescribing physician for any discrepancy that cannot be resolved from the record alone. Document the communication.',w:'Pharmacist'},
+{s:'Correct',d:'Update the medication list in EHR: code free-text entries, resolve duplicates, update statuses, document with timestamp',w:'Pharmacist'},
+{s:'Communicate',d:'Provide reconciled list to the patient, receiving care team, and community pharmacy. In Hakeem, this updates the shared record immediately.',w:'Pharmacist + MDT'},
+{s:'Close Loop',d:'Verify patient received and understood the reconciled list. Document patient counselling in the EHR.',w:'Pharmacist'},
+],
+notes:'The EHR enables steps 1 and 4 (collect and correct). Steps 2, 3, 5, 6 require clinical judgement that no system can automate.'},
+
+{id:23,type:'terminology',title:'Terminology Standards — Why Coding Is a Technical Requirement',sub:'Drug strings are not enough — coded data enables safety, exchange, and analytics',
+stds:[
+{n:'RxNorm',col:'tl',sc:'Medications',what:'Normalised names for clinical drugs — links drug name, strength, dose form, and route. Enables cross-system drug matching.',ex:'Metformin 500mg = RxCUI 860975\nMetformin 1000mg = RxCUI 861004'},
+{n:'SNOMED CT',col:'or',sc:'Clinical Concepts',what:'Hierarchical clinical terminology covering diagnoses, symptoms, allergy substances, and procedures.',ex:'Sulfonamide allergy = SNOMED 372687004\nType 2 DM = SNOMED 44054006'},
+{n:'LOINC',col:'in',sc:'Lab & Observations',what:'Universal codes for lab tests, vital signs, and clinical observations. Enables cross-lab result interpretation.',ex:'HbA1c = LOINC 4548-4\nCreatinine = LOINC 2160-0'},
+{n:'ICD-10',col:'ro',sc:'Diagnoses & Billing',what:'International Classification of Diseases. Used for billing, epidemiology, and admin data.',ex:'Type 2 DM = E11.9\nHypertension = I10'},
+{n:'ATC',col:'pl',sc:'Drug Classification',what:'WHO Anatomical Therapeutic Chemical. Groups drugs by therapeutic use. Used in pharmacovigilance.',ex:'Metformin = A10BA02\nAmlodipine = C08CA01'},
+],
+principle:'A drug name string alone ("metformin") is NOT sufficient for safe automated checking, exchange, or analytics. Always: coded value + display text + code system + version.',
+notes:'This underpins everything CDS does. If an allergy is in free text, the RxNorm-coded drug check cannot match it — and no alert fires.'},
+
+{id:24,type:'integration',title:'EHR + Pharmacy System Integration',sub:'How dispensing systems connect to clinical EHRs via messaging standards',
+flow:[
+{f:'Physician (CPOE)',t:'EHR Order Module',m:'ORM^O01 order message',col:'or'},
+{f:'EHR Order Module',t:'Pharmacy Dispensing',m:'HL7 v2.x interface',col:'tl'},
+{f:'Pharmacy Dispensing',t:'EHR Medication List',m:'ORU^R01 dispense confirm',col:'in'},
+{f:'EHR Medication List',t:'CDS Engine',m:'Real-time drug interaction check',col:'ro'},
+{f:'Lab System',t:'EHR Repository',m:'ORU^R01 lab result',col:'pl'},
+{f:'EHR Repository',t:'Pharmacist Dashboard',m:'FHIR R4 MedicationRequest',col:'go'},
+],
+fails:[
+'Interface engine failure → orders not received by pharmacy',
+'Lab results not flowing → pharmacist cannot verify renal dosing for CKD patients',
+'Allergy check disabled → cross-reactive drug dispensed without alert',
+'Timestamp mismatch → duplicate orders not detected across facilities',
+],
+notes:'HL7 v2.x remains dominant in Jordan. FHIR adoption is accelerating with the 2024 Hakeem AI expansion. Students should know both exist.'},
+
+{id:25,type:'alert-fatigue',title:'Usability & Alert Fatigue — The Safety Paradox',sub:'When too many alerts create more danger than no alerts',
+data:[
+{s:'90%',l:'of CDS alerts are overridden by clinicians in poorly tuned systems',col:'ro'},
+{s:'<5%',l:'of drug-drug interaction alerts require immediate clinical action',col:'or'},
+{s:'52%',l:'of pharmacists report alert fatigue caused them to miss a critical interaction',col:'pl'},
+],
+problems:[
+{t:'Alert Flooding',b:'Systems generating 30–50 alerts per shift. Clinicians habituate to clicking "override." The critical alert is buried in noise.'},
+{t:'Poor Specificity',b:'Low-priority drug interactions fire at the same level as life-threatening ones. No urgency triage.'},
+{t:'Workflow Disruption',b:'Alerts interrupting mid-task, requiring multiple clicks, forcing documentation reduces engagement.'},
+],
+solutions:[
+'Tiered system: Hard Stop (cannot proceed) · Soft Stop (can override with reason) · Advisory (informational only)',
+'Pharmacist-led alert tuning committee reviewing override rates quarterly',
+'Contextual alerts: only fire for the specific patient context (dose alert only if CKD confirmed)',
+'One-click acknowledgement with auto-documentation for low-priority advisories',
+],
+notes:'Jordan context: Hakeem alert tuning is an active area. Pharmacy students entering clinical roles will face this immediately.'},
+
+{id:26,type:'portals',title:'Patient Portals & EHR Analytics in Pharmacy',sub:'My Hakeem as a pharmacy tool · Population health data for stewardship',
+portal:[
+{t:'Patient-Reported Medication Lists',b:'Patients entering home medications via My Hakeem. Pharmacist must reconcile — patient may misremember trade/generic names or doses.'},
+{t:'Refill Request Verification',b:'My Hakeem allows patients to request refills. Pharmacist verifies against active prescriptions before dispensing.'},
+{t:'Lab Result Communication',b:'Patients see own labs on My Hakeem. Pharmacist can use portal messages to explain INR, HbA1c trends, or eGFR implications.'},
+{t:'MTR Preparation',b:'Dispensing linked to upcoming appointments — pharmacist prepares Medication Therapy Review notes in advance using Hakeem data.'},
+],
+analytics:[
+'Antibiotic stewardship dashboards: prescription rates by facility, antibiogram trends, resistance patterns',
+'Medication adherence tracking: dispense dates vs. refill dates identify adherence gaps at population level',
+'High-risk medication monitoring: warfarin, lithium, methotrexate dispensing and lab-linkage patterns',
+'Population-level CKD monitoring: eGFR trends and renal dosing compliance across the MOH patient population',
+],
+notes:'Analytics require data quality. Garbage in, garbage out — at the population level, one free-text entry becomes a systematically invisible patient.'},
+
+{id:27,type:'downtime',title:'EHR Downtime — Pharmacy Continuity Procedures',sub:'When the system goes down, patient safety must not go down with it',
+phases:[
+{p:'Pre-Downtime',col:'tl',i:'📋',actions:['Print active medication lists for all admitted patients within 24 hours of scheduled maintenance','Stock critical medication reference cards: allergy cross-reactivity, renal dose adjustments','Activate paper prescription forms and dispensing logs','Designate a downtime coordinator — responsible for paper reconciliation']},
+{p:'During Downtime',col:'or',i:'⚡',actions:['Patient interview as primary medication history source','Paper-based prescribing with pharmacist verification signature','Manual allergy cross-check using printed reference','No CPOE-linked CDS — pharmacist IS the sole clinical decision support']},
+{p:'Post-Downtime',col:'in',i:'🔄',actions:['All paper records entered into EHR within defined window (typically 4 hours)','Duplicate order check: compare paper log to EHR orders','Reconcile discrepancies with prescribers before dispensing from digital record','Document downtime period and all clinical decisions in EHR notes']},
+],
+principle:'The EHR is a tool. Patient safety is the mission. The pharmacist must be competent with and without the system.',
+notes:'Jordan context: Hakeem has scheduled maintenance windows. Regional clinics with poor connectivity must be prepared for extended downtime.'},
+
+{id:28,type:'success',title:'EHR Implementation Success Factors',sub:'What the evidence says about why EHR projects succeed or fail',
+factors:[
+{f:'Clinical Leadership Involvement',i:'👩‍⚕️',col:'tl',e:'Projects with a dedicated clinical champion have 2× higher adoption rates at 12 months.'},
+{f:'Pharmacist Role at Go-Live',i:'💊',col:'or',e:'Pharmacy-led medication reconciliation at go-live reduces post-implementation adverse drug events by 34% (ASHP data).'},
+{f:'Realistic Training Investment',i:'📚',col:'in',e:'Minimum 8–12 hours hands-on training per user. Hakeem required 74,000+ professionals — Jordan\'s largest health IT training programme.'},
+{f:'Data Quality Before Go-Live',i:'🎯',col:'ro',e:'Migrating clean, coded data is critical. Free-text legacy records must be mapped before go-live — or they create a dangerous data debt.'},
+{f:'Governance Before Go-Live',i:'⚖️',col:'pl',e:'Clear RBAC policies, documentation standards, and audit trail review procedures must exist before go-live — not after the first incident.'},
+],
+notes:'Jordan is in an active EHR expansion phase. Students entering clinical roles will be part of implementation teams within 5 years of graduation.'},
+
+{id:29,type:'synthesis',title:'Synthesis — Three Lenses for the Pharmacy Informaticist',sub:'Every clinical EHR decision sits at the intersection of these three domains',
+pillars:[
+{t:'Technical',col:'in',i:'⚙️',points:['EHR architecture layers determine what is possible','Terminology standards determine what is safe','Integration quality determines what the pharmacist can see','Alert design determines what the pharmacist will actually read']},
+{t:'Clinical',col:'tl',i:'🩺',points:['Data quality is a patient safety issue — not an IT problem','Medication reconciliation requires human judgement, not just system access','The pharmacist is the last safety net before the patient','Documentation is a legal and professional obligation']},
+{t:'Governance',col:'or',i:'⚖️',points:['RBAC defines professional accountability in digital environments','Audit trails make every action legally attributable','Privacy law governs all data access and sharing','Policy must precede technology — not follow incidents']},
+],
+statement:'The pharmacy informaticist is not a technologist who happens to know pharmacy — they are a pharmacy professional who understands how technology shapes clinical decision-making.',
+notes:'Leave students with this framing. The skills in this course make them better pharmacists, not just better IT users.'},
+
+{id:30,type:'self-check',title:'Self-Check Questions & Key References',sub:'Assess your understanding — discuss with a peer before the workshop',
+qs:[
+{q:'What is the PRIMARY distinguishing feature of an EHR compared to an EMR?',h:'Think about what happens when a patient moves between facilities'},
+{q:'Name the six layers of EHR architecture. Which layer is most critical to a pharmacist\'s daily safety role?',h:'Consider where medication orders, allergy checks, and CDS alerts live'},
+{q:'A patient\'s allergy to penicillin is documented as free text: "penisillin — bad reaction 2010". What are TWO specific risks this creates?',h:'Think about automated checking and terminology matching'},
+{q:'In Hakeem, what single feature allows a physician in Amman to see medication history from a clinic in Zarqa?',h:'National ID + VistA integration + Master Patient Index'},
+{q:'Why is medication reconciliation both a technical workflow AND a clinical judgement task?',h:'Consider data sources, merge logic, and what happens when records conflict'},
+],
+refs:[
+'Electronic Health Solutions (EHS) — Hakeem Programme: ehs.com.jo/hakeem-program',
+'My Hakeem Patient Portal: my.hakeem.jo | Dr@Hakeem: Google Play Store',
+'WHO — Classification of Digital Interventions in Health (2021)',
+'USTDA: Jordan Modernizes Healthcare System (2024 AI Expansion Grant)',
+'OpenEMR: open-emr.org | OpenMRS: openmrs.org | FHIR: hl7.org/fhir',
+'ASHP — Pharmacy and Health Information Technology: ashp.org',
+],
+notes:'These questions map to Workshop 1 Stations 1–4. Students should answer all five before attending the breakout room session.'},
+
+,
+
+// ─── INTERACTIVE CASE 1: THE SILENT ALLERGY ───────────────
+{id:31, type:'icase',
+  badge:'Interactive Case 1 of 3',
+  title:'The Silent Allergy — When CDS Fails',
+  sub:'Community pharmacy · Hakeem integration · Drug-allergy checking',
+  col:'ro',
+  patient:{name:'Nadia Hassan',age:'34F',id:'9230-847-102',setting:'Community Pharmacy, Amman'},
+  scenario:'Nadia presents a new prescription: <strong>Amoxicillin-Clavulanate 625mg TID × 7 days</strong> for acute sinusitis, prescribed by Dr. Ahmad at a different MOH clinic. You open Hakeem with her national ID. The CDS system did <strong>NOT</strong> fire any allergy alert. Her Hakeem allergy field reads: <code>"penicilin — bad reaction 2008"</code>.',
+  qs:[
+    {q:'Why did the CDS alert NOT fire for this patient?',
+     a:'The allergy entry "penicilin" is free text — it is not coded using a recognised drug substance code (e.g., SNOMED 372687004 for Penicillin). Automated CDS drug-allergy checking works by matching the RxNorm concept of the prescribed drug against coded allergy entries. Free-text entries cannot be reliably parsed by the matching engine. The system cannot match "penicilin" (misspelled, uncoded) to Amoxicillin (a beta-lactam penicillin).',
+     tip:'This is one of the most dangerous EHR data quality failures. A study in the NEJM found free-text allergy entries are associated with a 2.4× higher rate of allergy-related adverse events compared to coded entries.',
+     icon:'⚠',col:'ro'},
+    {q:'What is the cross-reactivity risk between penicillin and amoxicillin-clavulanate?',
+     a:'Amoxicillin IS a penicillin-class antibiotic — it shares the beta-lactam ring structure. This is not a cross-reactivity concern — it IS the same drug class. Dispensing amoxicillin to a penicillin-allergic patient is contraindicated. If the reaction was anaphylaxis, the risk of a severe life-threatening reaction is approximately 4–8%. Even for non-anaphylactic reactions (like rash), re-exposure risk is significant.',
+     tip:'Key distinction: cross-reactivity = related drug class (e.g., penicillin + cephalosporin, ~1–2% risk). Same class = same structural core (amoxicillin + penicillin = 100% shared beta-lactam structure).',
+     icon:'🔬',col:'or'},
+    {q:'What is your IMMEDIATE pharmacist action — step by step?',
+     a:'Step 1: Do NOT dispense. Place the prescription on hold immediately.\nStep 2: Counsel Nadia — ask about the nature of the 2008 reaction (rash vs. anaphylaxis vs. GI). Document her verbal report.\nStep 3: Contact the prescribing physician (Dr. Ahmad) — explain the allergy conflict and request an alternative antibiotic.\nStep 4: Update Hakeem — convert "penicilin — bad reaction 2008" to a coded entry: Substance = Penicillin (SNOMED 372687004), Reaction = Urticaria/Rash (SNOMED 271807003), Severity = Moderate. Add a note with the source of this information.\nStep 5: Document your clinical intervention in Hakeem with timestamp, your credentials, and the prescriber contacted.',
+     tip:'The pharmacist has legal authority and professional obligation to refuse to dispense when a safety concern is identified. The documentation step is critical — it protects the patient AND creates a legal record of your intervention.',
+     icon:'📋',col:'tl'},
+    {q:'What is a safe antibiotic alternative for acute sinusitis in a penicillin-allergic patient?',
+     a:'For mild-moderate penicillin allergy (rash, not anaphylaxis):\n• Azithromycin 500mg Day 1, then 250mg Days 2–5 (watch resistance rates)\n• Doxycycline 100mg BID × 7–10 days\n• Levofloxacin 500mg OD × 5 days (reserve for complicated cases)\n\nFor severe penicillin allergy (anaphylaxis):\n• Avoid ALL beta-lactams (penicillins AND cephalosporins)\n• Azithromycin or doxycycline are first choices\n• Discuss with allergist if immunotherapy/desensitisation is appropriate\n\nDocument the allergy severity clearly in Hakeem to guide future prescribers.',
+     tip:'Always document WHY you recommended an alternative in the EHR — "Penicillin allergy (rash, 2008, patient-reported) — amoxicillin withheld, azithromycin recommended to Dr. Ahmad, confirmed 14:22." This is a legally defensible clinical note.',
+     icon:'✅',col:'gr'},
+  ],
+  notes:'This case is based on a real pattern identified in EHR safety research. Free-text allergy entries are the most common preventable cause of EHR-related adverse drug events in community pharmacy settings.'},
+
+// ─── INTERACTIVE CASE 2: THE RENAL DOSING DILEMMA ─────────
+{id:32, type:'icase',
+  badge:'Interactive Case 2 of 3',
+  title:'The Renal Dosing Dilemma — CKD & Metformin',
+  sub:'Hospital pharmacy · Hakeem multi-facility · Renal dose adjustment',
+  col:'or',
+  patient:{name:'Omar Al-Rashidi',age:'67M',id:'8841-230-976',setting:'MOH Hospital Pharmacy, Irbid'},
+  scenario:'Omar is admitted to the medical ward from a different MOH clinic. On admission, he presents his My Hakeem app which shows: <strong>Metformin 1000mg BID</strong> (prescribed 2 weeks ago, Facility A). You access Hakeem using his national ID and find: <strong>Creatinine 2.8 mg/dL · eGFR 22 mL/min</strong> (last lab, 10 days ago). The admitting physician requests you confirm his home medications for continuation.',
+  qs:[
+    {q:'Is Metformin 1000mg BID safe at an eGFR of 22 mL/min? Explain your reasoning.',
+     a:'NO — Metformin is CONTRAINDICATED at eGFR < 30 mL/min.\n\nRationale: Metformin is renally excreted unchanged. In severe renal impairment (eGFR < 30), metformin accumulates in the body and inhibits mitochondrial complex I in the liver. This causes decreased lactate clearance and leads to LACTIC ACIDOSIS — a potentially fatal complication with a mortality rate of ~50%.\n\nGuidelines:\n• eGFR 45–60: Metformin may be used with caution + monitoring\n• eGFR 30–45: Use with caution, reduce dose\n• eGFR < 30: CONTRAINDICATED — STOP metformin\n• Omar\'s eGFR = 22 → absolute contraindication',
+     tip:'The EHR (Hakeem) has the eGFR value in the Lab Results module. This is exactly why pharmacist access to the full EHR — not just the prescription — is essential. The prescriber at Facility A may not have had access to the most recent labs.',
+     icon:'🔬',col:'ro'},
+    {q:'What are the clinical consequences if Metformin is continued in Omar?',
+     a:'Immediate risks:\n1. Metformin accumulation → lactic acidosis (serum lactate > 5 mmol/L)\n2. Clinical presentation: nausea, vomiting, abdominal pain, hyperventilation, altered consciousness\n3. Risk of acute-on-chronic kidney injury — further reducing eGFR\n4. Metformin itself can cause further renal tubular damage at toxic levels\n\nLonger-term risks:\n5. Continued administration masks glycaemic control while causing systemic toxicity\n6. Interaction with IV contrast agents (if imaging is planned) — risk of contrast-induced nephropathy + lactic acidosis\n\nLaboratory flags to monitor: serum lactate, serum creatinine, bicarbonate (metabolic acidosis marker), blood glucose',
+     tip:'Red flag combination: CKD + Metformin + contrast imaging (e.g., CT scan) = triple risk. Always check for planned radiology procedures and hold metformin if IV contrast is being used.',
+     icon:'⚠',col:'or'},
+    {q:'What is your complete pharmacist action plan using Hakeem?',
+     a:'Step 1: HOLD the metformin immediately — do not transcribe onto the inpatient medication chart.\nStep 2: Communicate urgently with the admitting physician — present the eGFR (22 mL/min) from Hakeem and explain the contraindication. Document the communication.\nStep 3: Review Hakeem for other renally-cleared medications that need dose adjustment:\n• ACE inhibitors (Lisinopril) — acceptable in CKD but monitor K+ and creatinine\n• NSAIDs, aminoglycosides, contrast agents — check if any are ordered\n• Any narrow-therapeutic-index drugs\nStep 4: Document in Hakeem: "Metformin withheld — eGFR 22 mL/min, CKD Stage 4. Contraindicated per clinical guidelines. Physician Dr. [X] notified at [time]. Alternative glycaemic management requested."\nStep 5: Update the allergy/contraindication flag in Hakeem with a clinical note about metformin contraindication specific to current eGFR.',
+     tip:'The Hakeem Labs module gives you real-time access to the eGFR — this is the pharmacist\'s most powerful renal dosing tool in a multi-facility system. Always check labs before transcribing home medications on admission.',
+     icon:'📋',col:'tl'},
+    {q:'What alternative glycaemic regimens should you recommend to the prescriber?',
+     a:'For CKD Stage 4 (eGFR 15–29 mL/min), Type 2 DM:\n\nFirst-line alternatives:\n• Insulin (glargine or intermediate-acting) — safe in all stages of CKD, dose titrated to glucose monitoring. Most controllable option.\n• Repaglinide (Prandin) — meglitinide, renally safe, short-acting, taken with meals\n• Linagliptin (DPP-4 inhibitor) — only DPP-4i that does NOT require renal dose adjustment (non-renally excreted)\n\nAvoid in CKD Stage 4:\n• Metformin (contraindicated, eGFR < 30)\n• Most SGLT-2 inhibitors (reduced efficacy and increased AKI risk at eGFR < 30)\n• Sulfonylureas with active renal metabolites (glibenclamide)\n\nDocument the recommendation and the prescriber\'s response in Hakeem with timestamp.',
+     tip:'Linagliptin is the pharmacist\'s most practical DPP-4 recommendation for severe CKD because it is the ONLY agent in its class that does not need dose adjustment regardless of eGFR.',
+     icon:'✅',col:'gr'},
+  ],
+  notes:'Renal dosing errors are among the top 5 causes of preventable adverse drug events in hospitalised patients. This case reinforces why the pharmacist must always access current lab results from Hakeem before transcribing home medications.'},
+
+// ─── INTERACTIVE CASE 3: THE WARFARIN INTERACTION ─────────
+{id:33, type:'icase',
+  badge:'Interactive Case 3 of 3',
+  title:'The Warfarin Crisis — Drug Interaction in the EHR Era',
+  sub:'Clinical pharmacy · Hakeem CDS · Narrow therapeutic index drug',
+  col:'pl',
+  patient:{name:'Fatima Al-Khalidi',age:'72F',id:'7712-654-321',setting:'Cardiology Outpatient Pharmacy, JUH'},
+  scenario:'Fatima has atrial fibrillation and has been on <strong>Warfarin 5mg OD</strong> for 3 years. Her last INR recorded in Hakeem = <strong>2.4</strong> (3 weeks ago, target 2–3). She presents today with a new prescription: <strong>Ciprofloxacin 500mg BID × 7 days</strong> for a UTI, prescribed at a GP clinic this morning. She tells you: <em>"My doctor said it\'s fine."</em> The Hakeem CDS did fire a soft-stop alert: "Drug-Drug Interaction: Ciprofloxacin + Warfarin — potential INR increase."',
+  qs:[
+    {q:'What is the mechanism of the ciprofloxacin–warfarin drug interaction?',
+     a:'Two synergistic mechanisms:\n\n1. CYP1A2 inhibition: Ciprofloxacin inhibits cytochrome P450 1A2, which is responsible for metabolising the S-enantiomer of warfarin (the more potent form). Inhibition → reduced warfarin metabolism → warfarin accumulates → INR rises significantly.\n\n2. Gut flora disruption: Ciprofloxacin (a broad-spectrum fluoroquinolone) suppresses intestinal bacteria that produce Vitamin K2 (menaquinone). Reduced Vitamin K2 → decreased coagulation factor synthesis → potentiates warfarin anticoagulation.\n\nExpected INR change: INR may rise by 1.5–3 points within 3–5 days of starting ciprofloxacin. A patient with INR 2.4 could reach INR 4–6+ — well into the bleeding risk zone.',
+     tip:'The CDS fired a soft-stop alert — meaning the prescriber could override it with a reason. In this case, they appear to have overridden it without appropriate monitoring. The pharmacist is the second checkpoint.',
+     icon:'🔬',col:'pl'},
+    {q:'What clinical risks does Fatima face if you dispense without intervention?',
+     a:'Supratherapeutic anticoagulation risks at INR > 4:\n\n• Spontaneous bruising and minor bleeding (gums, skin)\n• Haematuria (blood in urine)\n• GI bleeding — particularly dangerous in a 72-year-old\n• Intracranial haemorrhage — most feared complication, ~30% mortality\n• Falls risk: Fatima is 72F, and any fall could cause life-threatening intracranial bleeding at supratherapeutic INR levels\n\nTimeline: INR likely begins rising on Day 2–3, peaks around Day 4–6, may not return to baseline until 7–10 days after ciprofloxacin is stopped.\n\nNote: the 3-week-old INR of 2.4 in Hakeem is stale — her current INR is unknown.',
+     tip:'Always treat a 3-week-old INR as unreliable for clinical decisions. INR is a point-in-time measurement that changes with every medication change, diet change, or illness.',
+     icon:'⚠',col:'ro'},
+    {q:'What should your pharmacist action plan be?',
+     a:'Step 1: Do not dispense until a plan is confirmed. Counsel Fatima about the interaction risk in terms she can understand.\n\nStep 2: Call the prescribing GP — explain: (a) the DDI mechanism, (b) her current INR is 3 weeks old, (c) concurrent ciprofloxacin can push INR into the bleeding zone. Request either an antibiotic change OR a formal plan for close INR monitoring.\n\nStep 3: Options to propose to the prescriber:\nOption A — Switch antibiotic to Nitrofurantoin 100mg BD × 5 days (if eGFR ≥ 45 — check Hakeem labs) — no significant warfarin interaction\nOption B — If ciprofloxacin is necessary: Reduce warfarin dose by ~25–30% during therapy, recheck INR on Day 3–4 of treatment\n\nStep 4: If ciprofloxacin is dispensed — issue written and verbal counselling: (a) signs of bleeding, (b) urgent INR recheck in 3–4 days, (c) any unusual bruising = attend ED immediately\n\nStep 5: Document in Hakeem: DDI identified, clinical intervention made, prescriber notified, counselling given.',
+     tip:'Nitrofurantoin is the first-line safe antibiotic for uncomplicated UTI in warfarin patients. It has minimal effect on warfarin metabolism. Avoid in CKD (eGFR < 45) — always check the lab values in Hakeem first.',
+     icon:'📋',col:'tl'},
+    {q:'How do you use Hakeem to document and manage this ongoing risk?',
+     a:'In Hakeem, document the following:\n\n1. Drug Interaction Alert — Clinical Note: "Ciprofloxacin + Warfarin DDI identified at dispensing 16-Apr-2025. GP Dr. [X] notified. INR monitoring requested. Patient counselled re: bleeding symptoms."\n\n2. Flag the medication for monitoring: Set a clinical flag in Hakeem on Warfarin entry — "Monitoring required: INR recheck due 20-Apr-2025 (Day 4 of ciprofloxacin course)"\n\n3. Update the medication record: Add a note to the ciprofloxacin entry: "Prescribed concurrently with warfarin — INR monitoring required. DDI flagged by dispensing pharmacist [credentials]."\n\n4. If the patient returns: When the next INR result is uploaded to Hakeem (LOINC 34714-6), check if it has been actioned. If INR > 4 with no dose adjustment documented, contact the prescribing team.\n\nThe audit trail of your Hakeem documentation protects you legally and creates a safety net for every subsequent clinician who opens this record.',
+     tip:'The pharmacist\'s Hakeem documentation is read by the next prescriber, the next pharmacist, and potentially a legal inquiry. Write as if every note will be read in court — because it might be.',
+     icon:'✅',col:'gr'},
+  ],
+  notes:'Warfarin interactions are the single most common cause of serious preventable ADEs in ambulatory care. This case teaches students to use the EHR proactively — not just as a records system, but as an active safety tool.'}
+
+];
+
+// ══════════════════════════════════════════════
+// ENGINE
+// ══════════════════════════════════════════════
+let cur=0,step=0,stepMax=0,notesOn=false;
+const $slide=document.getElementById('slide');
+const $prog=document.getElementById('progress-fill');
+const $cnt=document.getElementById('slide-counter');
+const $notes=document.getElementById('notes');
+const $dots=document.getElementById('step-dots');
+
+function scale(){
+  const sw=window.innerWidth,sh=window.innerHeight-50-(notesOn?90:0);
+  const s=Math.min(sw/1280,sh/720,1);
+  document.getElementById('slide-scaler').style.transform=`scale(${s})`;
+}
+window.addEventListener('resize',scale);
+
+function render(idx){
+  const s=SL[idx];
+  $slide.innerHTML='';
+  $slide.classList.add('slide-in');
+  setTimeout(()=>$slide.classList.remove('slide-in'),220);
+  step=0;
+  $slide.innerHTML=build(s);
+  const steps=$slide.querySelectorAll('.step');
+  stepMax=steps.length;
+  if(steps[0])steps[0].classList.add('revealed');
+  step=1;
+  $prog.style.width=((idx+1)/SL.length*100)+'%';
+  $cnt.textContent=`${idx+1} / ${SL.length}`;
+  $notes.innerHTML=s.notes?`<strong>Speaker Notes:</strong> ${s.notes}`:'';
+  buildDots();
+  updDots();
+  scale();
+}
+
+function advance(){
+  const steps=$slide.querySelectorAll('.step');
+  if(step<steps.length){steps[step].classList.add('revealed');step++;updDots();return true;}
+  return false;
+}
+function next(){if(!advance()){if(cur<SL.length-1){cur++;render(cur);}}}
+function prev(){
+  if(cur>0){cur--;render(cur);
+    const steps=$slide.querySelectorAll('.step');
+    steps.forEach(s=>s.classList.add('revealed'));
+    step=steps.length;updDots();}
+}
+
+function buildDots(){
+  $dots.innerHTML='';
+  if(stepMax>1){
+    for(let i=0;i<stepMax;i++){const d=document.createElement('div');d.className='sdot';$dots.appendChild(d);}
+  }
+}
+function updDots(){
+  const ds=$dots.querySelectorAll('.sdot');
+  ds.forEach((d,i)=>{d.className='sdot';
+    if(i<step-1)d.classList.add('done');
+    else if(i===step-1)d.classList.add('current');
+  });
+}
+
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight',' ','ArrowDown'].includes(e.key)){e.preventDefault();next();}
+  if(['ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();prev();}
+  if(e.key==='n'||e.key==='N')toggleNotes();
+  if(e.key==='f'||e.key==='F')toggleFullscreen();
+});
+document.getElementById('stage').addEventListener('click',e=>{
+  if(e.target.closest('.ic-q-hd,.ic-answer,.dl-btn'))return;
+  next();
+});
+
+function toggleNotes(){notesOn=!notesOn;$notes.classList.toggle('visible',notesOn);document.getElementById('nbtn').classList.toggle('active',notesOn);scale();}
+function toggleFullscreen(){!document.fullscreenElement?document.documentElement.requestFullscreen():document.exitFullscreen();}
+
+// ── FOOTER ───────────────────────────────────────
+function sf(id){return`<div class="sf">Dr. Samar J. Melhem &nbsp;|&nbsp; Informatics in Pharmacy Practice &nbsp;|&nbsp; University of Jordan &nbsp;|&nbsp; sa.melhem@ju.edu.jo<span class="sf-cred">${id} / ${SL.length}</span></div>`;}
+function sh(title,sub,id){return`<div class="sh"><div class="snum">${id}</div><h2>${title}</h2>${sub?`<div class="hsub">${sub}</div>`:''}</div>`;}
+
+// ── COLOR MAPS ────────────────────────────────────
+const C={or:'var(--orange)',tl:'var(--teal)',in:'var(--indigo)',gr:'var(--green)',ro:'var(--rose)',pl:'var(--plum)',go:'var(--gold)',pr:'var(--primary)'};
+const CL={or:'var(--lo)',tl:'var(--lt)',in:'var(--li)',gr:'var(--lg)',ro:'var(--lr)',pl:'var(--lpl)',go:'var(--lgo)',pr:'var(--lp)'};
+const ARCH_COLS=['pl','ro','gr','in','tl','or'];
+
+function build(s){
+  switch(s.type){
+    case'title':return bTitle(s);
+    case'objectives':return bObjectives(s);
+    case'roadmap':return bRoadmap(s);
+    case'health-record':return bHealthRecord(s);
+    case'comparison':return bComparison(s);
+    case'deep-dive':return bDeepDive(s);
+    case'two-up':return bTwoUp(s);
+    case'architecture':return bArchitecture(s);
+    case'components':return bComponents(s);
+    case'data-types':return bDataTypes(s);
+    case'openemr':return bOpenEMR(s);
+    case'openmrs':return bOpenMRS(s);
+    case'hakeem':return bHakeem(s);
+    case'hakeem-apps':return bHakeemApps(s);
+    case'four-pillars':return bFourPillars(s);
+    case'data-quality':return bDataQuality(s);
+    case'security':return bSecurity(s);
+    case'challenges':return bChallenges(s);
+    case'case':return bCase(s);
+    case'rbac-detail':return bRBACDetail(s);
+    case'med-rec':return bMedRec(s);
+    case'terminology':return bTerminology(s);
+    case'integration':return bIntegration(s);
+    case'alert-fatigue':return bAlertFatigue(s);
+    case'portals':return bPortals(s);
+    case'downtime':return bDowntime(s);
+    case'success':return bSuccess(s);
+    case'synthesis':return bSynthesis(s);
+    case'self-check':return bSelfCheck(s);
+    case'icase':return bICase(s);
+    default:return`<div style="padding:40px;font-size:20px;">Slide ${s.id}</div>`;
+  }
+}
+
+// ═══════════════════ BUILDERS ═══════════════════
+
+function bTitle(){return`
+<div class="title-bg">
+  <div class="title-geo"></div><div class="title-geo2"></div>
+  <div class="title-stripe"></div><div class="title-stripe2"></div><div class="title-stripe3"></div>
+  <div class="title-content">
+    <div class="step instant"><span class="title-eyebrow">📚 Informatics in Pharmacy Practice · 5th Year B.Pharm · 2024–2025</span></div>
+    <div class="step"><div class="title-main">Electronic<br><em>Health Records</em></div></div>
+    <div class="step"><div class="title-sub">Foundations · Architecture · Real-World Applications<br>in Pharmacy Practice</div></div>
+    <div class="step"><div class="title-divider"></div>
+    <div class="title-cred-name">Dr. Samar J. Melhem</div>
+    <div class="title-cred-role">Assistant Professor of Digital Health & Health Informatics<br>School of Pharmacy · University of Jordan · Amman<br>sa.melhem@ju.edu.jo &nbsp;·&nbsp; Office 225</div></div>
+  </div>
+  <div class="title-right">
+    <div class="step"><div class="tic"><div class="tic-label">Duration</div><div class="tic-value"><strong>60 min</strong> lecture + <strong>15 min</strong> discussion</div></div></div>
+    <div class="step"><div class="tic"><div class="tic-label">Coverage</div><div class="tic-value">EHR Foundations · Architecture · Hakeem<br>Real Interfaces · Medication Safety · Applied Case</div></div></div>
+    <div class="step"><div class="tic"><div class="tic-label">Connects to</div><div class="tic-value">Workshop 1 (Breakout Rooms)<br>Workshop 2 (Interactive Module)<br>Pharmacy Informatics Examination</div></div></div>
+    <div class="step"><div class="tic"><div class="tic-label">Navigation</div><div class="tic-value">Click or → to advance · ← for previous<br>N = speaker notes · F = fullscreen</div></div></div>
+  </div>
+</div>`;}
+
+function bObjectives(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:14px;">
+${s.items.map((item,i)=>`
+<div class="step obj-item">
+  <div class="obj-num" style="background:${CL[item.col]};color:${C[item.col]};">${item.n}</div>
+  <div class="obj-text">${item.t}</div>
+</div>`).join('')}
+</div>`+sf(s.id);}
+
+function bRoadmap(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:14px;">
+<div class="g3" style="gap:16px;">
+${s.items.map((item,i)=>`
+<div class="step rm-card">
+  <div class="rm-letter" style="background:${CL[item.c]};color:${C[item.c]};">${item.l}</div>
+  <div class="rm-title">${item.t}</div>
+  <div class="rm-sub">${item.s}</div>
+  <div class="rm-time">⏱ ${item.tm}</div>
+</div>`).join('')}
+</div>
+</div>`+sf(s.id);}
+
+function bHealthRecord(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca">
+<div class="g2" style="gap:20px;height:100%;">
+  <div>
+    <div class="step"><div class="t-sec">Definition</div><div class="hbox hbox-go" style="margin-bottom:14px;font-size:14.5px;">${s.def}</div></div>
+    <div class="step"><div class="t-sec">Why Pharmacists Need Health Records</div>
+    ${s.why.map(w=>`<div style="display:flex;gap:10px;margin-bottom:9px;">
+      <div style="width:4px;border-radius:2px;background:var(--orange);flex-shrink:0;"></div>
+      <div><div style="font-size:14px;font-weight:700;color:var(--dark);margin-bottom:2px;">${w.t}</div>
+      <div style="font-size:13.5px;color:var(--dark2);line-height:1.5;">${w.b}</div></div>
+    </div>`).join('')}
+    </div>
+  </div>
+  <div>
+    <div class="step"><div class="t-sec">Evolution of Health Records</div>
+    <div class="tl" style="margin-top:8px;">
+    ${s.timeline.map(t=>`<div class="tl-item ${t.on?'on':''}">
+      <div class="tl-era">${t.era}</div>
+      <div class="tl-name">${t.name}</div>
+      <div class="tl-desc">${t.desc}</div>
+    </div>`).join('')}
+    </div></div>
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+function bComparison(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding:12px 36px 10px;">
+<table class="dt step" style="font-size:12.5px;">
+  <tr>
+    <th style="width:110px;background:var(--dark);">Dimension</th>
+    <th style="background:var(--orange);">EMR — Electronic Medical Record</th>
+    <th style="background:var(--teal);">EHR — Electronic Health Record</th>
+    <th style="background:var(--indigo);">PHR — Personal Health Record</th>
+    <th style="background:var(--plum);">EPR — Electronic Patient Record</th>
+  </tr>
+  ${s.rows.map((r,i)=>`<tr class="${i>0?'step':''}">
+    <td style="font-weight:700;font-size:12.5px;color:var(--dark);">${r.a}</td>
+    <td style="color:#7A2800;">${r.emr}</td>
+    <td style="color:#044A44;">${r.ehr}</td>
+    <td style="color:#1A2A7A;">${r.phr}</td>
+    <td style="color:#3A006A;">${r.epr}</td>
+  </tr>`).join('')}
+</table>
+<div class="step" style="margin-top:12px;"><div class="insight">💡 ${s.insight}</div></div>
+</div>`+sf(s.id);}
+
+function bDeepDive(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca">
+<div class="g2" style="gap:20px;">
+  <div>
+    <div class="step" style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+      <span style="font-size:36px;">${s.icon}</span>
+      <span style="font-family:'Instrument Serif',serif;font-size:28px;color:${C[s.col]};">${s.label}</span>
+    </div>
+    <div class="step"><div class="hbox hbox-go" style="margin-bottom:14px;font-size:14px;font-style:italic;">${s.def}</div></div>
+    ${s.features.map((f,i)=>`<div class="step" style="display:flex;gap:10px;margin-bottom:10px;">
+      <div style="width:4px;background:${C[s.col]};border-radius:2px;flex-shrink:0;"></div>
+      <div><div style="font-size:14px;font-weight:700;color:var(--dark);margin-bottom:2px;">${f.t}</div>
+      <div style="font-size:13.5px;color:var(--dark2);line-height:1.5;">${f.b}</div></div>
+    </div>`).join('')}
+  </div>
+  <div>
+    <div class="step"><div class="t-sec">Pharmacy Implication</div>
+    <div class="card c-${s.col}" style="margin-bottom:16px;padding:18px 22px;">
+      <div style="font-size:14.5px;color:var(--dark2);line-height:1.7;">${s.pharmacy}</div>
+    </div></div>
+    <div class="step"><div class="t-sec">Real-World Examples</div>
+    ${s.examples.map(e=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:6px;margin-bottom:8px;">
+      <div style="width:8px;height:8px;border-radius:50%;background:${C[s.col]};flex-shrink:0;"></div>
+      <span style="font-size:14px;color:var(--dark2);">${e}</span>
+    </div>`).join('')}
+    </div>
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+function bTwoUp(s){
+  const panel=p=>`<div class="step">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span style="font-size:28px;">${p.icon}</span>
+      <span style="font-family:'Instrument Serif',serif;font-size:26px;color:${C[p.col]};">${p.lbl}</span>
+    </div>
+    <div style="font-size:15px;font-weight:700;color:var(--dark);margin-bottom:8px;">${p.title}</div>
+    <div class="hbox hbox-in" style="margin-bottom:12px;font-size:13.5px;font-style:italic;">${p.def}</div>
+    ${p.points.map(pt=>`<div style="display:flex;gap:8px;margin-bottom:6px;">
+      <div style="width:4px;background:${C[p.col]};border-radius:2px;flex-shrink:0;"></div>
+      <span style="font-size:13.5px;color:var(--dark2);line-height:1.5;">${pt}</span>
+    </div>`).join('')}
+    <div style="margin-top:10px;padding:8px 14px;background:${CL[p.col]};border-radius:6px;font-size:12.5px;color:${C[p.col]};font-style:italic;">🇯🇴 ${p.jor}</div>
+  </div>`;
+  return sh(s.title,s.sub,s.id)+`<div class="ca"><div class="g2" style="gap:20px;">${panel(s.left)}${panel(s.right)}</div></div>`+sf(s.id);}
+
+function bArchitecture(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+${s.layers.map((l,i)=>`
+<div class="step arch-row" style="background:${C[ARCH_COLS[i]]};">
+  <div class="arch-num" style="background:rgba(0,0,0,.2);">${l.n}</div>
+  <div class="arch-main">
+    <div class="arch-title">${l.t}</div>
+    <div class="arch-sub">${l.s}</div>
+  </div>
+  <div class="arch-pharma">
+    <div style="font-size:10px;font-weight:700;color:${C[ARCH_COLS[i]]};letter-spacing:.5px;margin-bottom:3px;">PHARMACY</div>
+    <p>${l.ph}</p>
+  </div>
+</div>`).join('')}
+</div>`+sf(s.id);}
+
+function bComponents(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:14px;">
+<div class="g2" style="gap:16px;">
+${s.comps.map((c,i)=>`<div class="step card c-${c.col}" style="padding:22px 24px;">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+    <span style="font-size:30px;">${c.icon}</span>
+    <span class="pill pill-${c.col}">${c.pill}</span>
+  </div>
+  <div style="font-size:15px;font-weight:700;color:${C[c.col]};margin-bottom:8px;">${c.t}</div>
+  <div style="font-size:14px;color:var(--dark2);line-height:1.65;">${c.b}</div>
+</div>`).join('')}
+</div>
+</div>`+sf(s.id);}
+
+function bDataTypes(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+<div class="g3" style="gap:14px;margin-bottom:14px;">
+${s.types.map((t,i)=>`<div class="step card c-${t.col}" style="padding:18px 20px;">
+  <div style="font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:${C[t.col]};margin-bottom:8px;">${t.type}</div>
+  <div style="font-size:13.5px;color:var(--dark2);line-height:1.5;margin-bottom:10px;font-style:italic;">${t.def}</div>
+  ${t.examples.map(e=>`<div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--dark2);padding:4px 8px;background:${CL[t.col]};border-radius:4px;margin-bottom:4px;">${e}</div>`).join('')}
+  <div style="margin-top:10px;font-size:13px;font-weight:600;color:${C[t.col]};">${t.safe}</div>
+</div>`).join('')}
+</div>
+<div class="step">
+  <div class="t-sec">Minimum Safe Medication Data Model</div>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;">
+    ${s.model.map(f=>`<span class="pill pill-outline" style="font-family:'JetBrains Mono',monospace;font-size:11px;">${f}</span>`).join('')}
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ── OPENEMR ───────────────────────────────────────
+function bOpenEMR(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding:8px 30px 8px;">
+<div class="g2" style="gap:16px;height:100%;">
+  <!-- Interface -->
+  <div class="step">
+    <div class="ehr-topbar">
+      <div class="ehr-dot" style="background:#FF5F56;"></div><div class="ehr-dot" style="background:#FFBD2E;"></div><div class="ehr-dot" style="background:#27C93F;"></div>
+      <div class="ehr-url">🔒&nbsp; openemr.juh.edu.jo/patient/summary?id=9876-543-210</div>
+      <span style="color:#666;font-family:'JetBrains Mono',monospace;font-size:10px;">K.Ahmad · Pharmacist</span>
+    </div>
+    <div class="ehr-frame">
+      <!-- Nav -->
+      <div style="background:#1A4A80;padding:6px 14px;display:flex;align-items:center;gap:16px;">
+        <span style="color:white;font-size:13px;font-weight:800;letter-spacing:.2px;">OpenEMR 7.0</span>
+        ${['Medications','Allergies','Reports','Labs'].map(n=>`<span style="color:rgba(255,255,255,.5);font-size:11px;">${n}</span>`).join('')}
+        <span style="margin-left:auto;color:rgba(255,255,255,.5);font-size:10.5px;">Pharmacist K.Ahmad ▼</span>
+      </div>
+      <!-- 1. Patient Banner -->
+      <div style="background:#EBF4F8;border-bottom:2px solid #1A4A80;padding:8px 14px;display:flex;align-items:center;gap:10px;">
+        <div style="width:40px;height:40px;border-radius:50%;background:#1A4A80;color:white;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">HM</div>
+        <div style="flex:1;">
+          <div style="font-size:16px;font-weight:800;color:#12111A;">Hussain Mohammad</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#4A4A5A;">DOB: 15-Mar-1967 &nbsp;|&nbsp; 58M &nbsp;|&nbsp; ID: 9876-543-210 &nbsp;|&nbsp; Dr. N. Al-Rashidi · Nephrology OPD</div>
+        </div>
+        <div style="background:#FEE2E2;border:1px solid #F87171;border-radius:5px;padding:5px 10px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#B91C1C;font-weight:700;">⚠ Sulfonamides · Aspirin</div>
+        <div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:5px;padding:5px 10px;font-size:9.5px;color:#92400E;font-weight:700;">Reconciled: 12 wks ago ⚠</div>
+      </div>
+      <!-- 2. Allergies -->
+      <div style="background:#DC2626;padding:5px 14px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="color:white;font-size:12px;font-weight:800;">2. ALLERGY LIST</span>
+        <span style="color:rgba(255,255,255,.6);font-size:10px;">[+ Add Allergy]</span>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;">
+        <tr style="background:#1A4A80;"><th style="color:white;padding:5px 10px;font-size:10px;text-align:left;">Substance</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Reaction</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Severity</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Entry Type</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Date</th></tr>
+        <tr style="background:#FEF2F2;"><td class="hkm-td hkm-red">Sulfonamides</td><td class="hkm-td">Skin rash</td><td class="hkm-td hkm-amber">Moderate</td><td class="hkm-td hkm-red">FREE TEXT ⚠</td><td class="hkm-td">2019-03-12</td></tr>
+        <tr><td class="hkm-td">Aspirin (ASA)</td><td class="hkm-td">GI bleed</td><td class="hkm-td hkm-red">Severe</td><td class="hkm-td hkm-green">Coded (RxNorm)</td><td class="hkm-td">2021-08-04</td></tr>
+      </table>
+      <!-- 3. Medications -->
+      <div style="background:#166534;padding:5px 14px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="color:white;font-size:12px;font-weight:800;">3. ACTIVE MEDICATIONS</span>
+        <span style="color:rgba(255,255,255,.6);font-size:10px;">Last reconciled: 12 weeks ago ⚠</span>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;">
+        <tr style="background:#1A4A80;"><th style="color:white;padding:5px 10px;font-size:10px;text-align:left;">Drug</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Dose</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Route</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Freq</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Prescriber</th><th style="color:white;padding:5px;font-size:10px;text-align:left;">Status</th></tr>
+        <tr><td class="hkm-td">Metformin</td><td class="hkm-td">1000mg</td><td class="hkm-td">PO</td><td class="hkm-td">BID</td><td class="hkm-td">Dr. Khatib</td><td class="hkm-td"><span class="hkm-badge hkm-badge-green">Active</span></td></tr>
+        <tr style="background:#FEF2F2;"><td class="hkm-td hkm-red">Atorvastatin</td><td class="hkm-td hkm-red">— ⚠</td><td class="hkm-td">—</td><td class="hkm-td">OD night</td><td class="hkm-td">Dr. Khatib</td><td class="hkm-td"><span class="hkm-badge hkm-badge-amber">Incomplete ⚠</span></td></tr>
+        <tr style="background:#FEF2F2;"><td class="hkm-td hkm-red">Metformin ⚠</td><td class="hkm-td">500mg</td><td class="hkm-td">PO</td><td class="hkm-td">BID</td><td class="hkm-td">Dr. Salem</td><td class="hkm-td"><span class="hkm-badge hkm-badge-red">DUPLICATE ⚠</span></td></tr>
+        <tr style="background:#FEF2F2;"><td class="hkm-td hkm-red">pain killer ⚠</td><td class="hkm-td hkm-red">—</td><td class="hkm-td">—</td><td class="hkm-td">PRN</td><td class="hkm-td">—</td><td class="hkm-td"><span class="hkm-badge hkm-badge-red">Free text ⚠</span></td></tr>
+      </table>
+      <!-- 5. Timestamp -->
+      <div style="background:#5C2D6E;padding:4px 14px;"><span style="color:white;font-size:11px;font-weight:700;">5. LAST UPDATE TIMESTAMP</span></div>
+      <div style="padding:5px 14px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#3A2E18;background:#F9F5F0;">16 Apr 2025 09:42:18 · K.Ahmad (Pharmacist) · Medication reconciliation entry</div>
+    </div>
+    <div style="font-size:10.5px;font-style:italic;color:var(--muted);margin-top:5px;">Source: OpenEMR (open-source EHR) — www.open-emr.org</div>
+  </div>
+  <!-- Checklist -->
+  <div>
+    <div class="step" style="background:var(--primary);border-radius:8px 8px 0 0;padding:12px 18px;">
+      <div style="font-size:15px;font-weight:700;color:white;">Pharmacist's Reading Checklist</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;padding:12px 16px;">
+      ${[
+        {ic:'cl-ok',t:'Verify allergy list is complete and coded — not free text'},
+        {ic:'cl-ok',t:'Check medication list last updated timestamp'},
+        {ic:'cl-ok',t:'Confirm active vs discontinued medications'},
+        {ic:'cl-ok',t:'Note documentation source (encounter type)'},
+        {ic:'cl-ok',t:'Identify responsible prescriber for each medication'},
+        {ic:'cl-flag',t:'Red flag: free-text meds (no dose, route, or code)'},
+        {ic:'cl-flag',t:'Red flag: allergy field says NKDA but no date reviewed'},
+        {ic:'cl-flag',t:'Red flag: medication list not updated since last admission'},
+        {ic:'cl-warn',t:'Warning: duplicate entries — same drug, different doses'},
+      ].map((item,i)=>`<div class="cl-item ${i>=5?'step':''}">
+        <div class="cl-icon ${item.ic}">${item.ic==='cl-ok'?'✓':item.ic==='cl-flag'?'⚑':'!'}</div>
+        <div class="cl-text" style="color:${item.ic==='cl-flag'?'var(--rose)':item.ic==='cl-warn'?'var(--gold)':'var(--dark2)'};">${item.t}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ── OPENMRS ────────────────────────────────────────
+function bOpenMRS(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding:8px 30px 8px;">
+<div class="g2" style="gap:16px;height:100%;">
+  <div class="step">
+    <div class="ehr-topbar" style="background:#0F2010;">
+      <div class="ehr-dot" style="background:#FF5F56;"></div><div class="ehr-dot" style="background:#FFBD2E;"></div><div class="ehr-dot" style="background:#27C93F;"></div>
+      <div class="ehr-url" style="background:rgba(255,255,255,.06);">🔒&nbsp; openmrs.juh.edu.jo/openmrs/patientDashboard</div>
+    </div>
+    <div class="ehr-frame">
+      <div style="background:#166534;padding:7px 14px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="color:white;font-size:13px;font-weight:800;">OpenMRS Reference Application 2.12</span>
+        <span style="color:rgba(255,255,255,.5);font-size:11px;">Pharmacist K.Ahmad</span>
+      </div>
+      <div style="background:#E8F5EE;border-bottom:1px solid #BDDECE;padding:8px 14px;display:flex;align-items:center;gap:10px;">
+        <div class="hkm-av">HM</div>
+        <div style="flex:1;">
+          <div style="font-size:15px;font-weight:800;color:#12111A;">Hussain Mohammad <span style="font-size:11px;color:#888;font-weight:400;">· 58M · ID: 9876-543-210</span></div>
+          <div style="font-size:11px;color:#4A4A5A;font-family:'JetBrains Mono',monospace;">DM2 · HTN · CKD Stage 3 &nbsp;|&nbsp; Last Visit: 10-Apr-2025</div>
+        </div>
+        <div style="background:#FEE2E2;border:1px solid #F87171;border-radius:5px;padding:4px 10px;font-size:10px;font-weight:700;color:#B91C1C;font-family:'JetBrains Mono',monospace;">⚠ SULFONAMIDES · ASPIRIN</div>
+      </div>
+      <!-- Widgets -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid #E0D8CC;">
+        <div style="border-right:1px solid #E0D8CC;border-bottom:1px solid #E0D8CC;">
+          <div class="hkm-section-header" style="background:#DC2626;"><span style="color:white;font-size:11px;font-weight:800;">VITALS WIDGET</span></div>
+          <table style="width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:10.5px;">
+            <tr><td class="hkm-td">BP</td><td class="hkm-td hkm-green">128/82 mmHg ✓</td></tr>
+            <tr style="background:#FAF7F2;"><td class="hkm-td">Heart Rate</td><td class="hkm-td">74 bpm</td></tr>
+            <tr><td class="hkm-td">Temp</td><td class="hkm-td">36.8°C</td></tr>
+            <tr style="background:#FAF7F2;"><td class="hkm-td">SpO₂</td><td class="hkm-td hkm-green">97%</td></tr>
+          </table>
+        </div>
+        <div style="border-right:1px solid #E0D8CC;border-bottom:1px solid #E0D8CC;">
+          <div class="hkm-section-header" style="background:#166534;"><span style="color:white;font-size:11px;font-weight:800;">MEDICATIONS WIDGET</span></div>
+          <table style="width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:10px;">
+            <tr><td class="hkm-td">Metformin 1000mg</td><td class="hkm-td hkm-green">BID PO</td></tr>
+            <tr style="background:#FEF2F2;"><td class="hkm-td hkm-red">Atorvastatin ⚠</td><td class="hkm-td hkm-red">dose missing</td></tr>
+            <tr style="background:#FEF2F2;"><td class="hkm-td hkm-red">pain killer ⚠</td><td class="hkm-td hkm-red">free text</td></tr>
+            <tr style="background:#FEF2F2;"><td class="hkm-td hkm-red">Metformin 500mg ⚠</td><td class="hkm-td hkm-red">DUPLICATE</td></tr>
+          </table>
+        </div>
+        <div style="border-bottom:1px solid #E0D8CC;">
+          <div class="hkm-section-header" style="background:#B45309;"><span style="color:white;font-size:11px;font-weight:800;">LAB RESULTS WIDGET</span></div>
+          <table style="width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:10.5px;">
+            <tr><td class="hkm-td">HbA1c</td><td class="hkm-td hkm-red">8.9% ↑ HIGH</td></tr>
+            <tr style="background:#FAF7F2;"><td class="hkm-td">Creatinine</td><td class="hkm-td hkm-amber">1.4 mg/dL ↑</td></tr>
+            <tr><td class="hkm-td">eGFR</td><td class="hkm-td hkm-amber">52 mL/min</td></tr>
+            <tr style="background:#FAF7F2;"><td class="hkm-td">Haemoglobin</td><td class="hkm-td hkm-red">10.1 g/dL ↓</td></tr>
+          </table>
+        </div>
+        <div style="border-right:1px solid #E0D8CC;">
+          <div class="hkm-section-header" style="background:#6B21A8;"><span style="color:white;font-size:11px;font-weight:800;">ALLERGY WIDGET</span></div>
+          <table style="width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:10.5px;">
+            <tr><td class="hkm-td hkm-red">Sulfonamides</td><td class="hkm-td">Rash · Moderate</td></tr>
+            <tr style="background:#FAF7F2;"><td class="hkm-td hkm-red">Aspirin</td><td class="hkm-td">GI Bleed · Severe</td></tr>
+            <tr><td class="hkm-td hkm-amber">Penicillin</td><td class="hkm-td hkm-amber">? Unverified</td></tr>
+          </table>
+        </div>
+        <div style="border-right:1px solid #E0D8CC;">
+          <div class="hkm-section-header" style="background:#1D4ED8;"><span style="color:white;font-size:11px;font-weight:800;">CLINICAL NOTES</span></div>
+          <div style="padding:6px 10px;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#3A2E18;line-height:1.7;">16-Apr-2025 · K.Ahmad<br>Medication reconciliation<br>12-Apr-2025 · Dr.Rashidi<br>Nephro f/u. eGFR 52</div>
+        </div>
+        <div>
+          <div class="hkm-section-header" style="background:#0F766E;"><span style="color:white;font-size:11px;font-weight:800;">APPOINTMENTS</span></div>
+          <div style="padding:6px 10px;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#3A2E18;line-height:1.7;">NEXT: 22-Apr-2025 · 10:30<br>Nephrology OPD · JUH<br>Dr. N.Rashidi</div>
+        </div>
+      </div>
+      <div style="background:#166534;padding:4px 14px;"><span style="color:white;font-size:10.5px;font-weight:700;">CONCEPT DICTIONARY — All clinical data uses coded concepts (SNOMED · RxNorm · LOINC)</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;background:white;">
+        ${[['Metformin','RxCUI 860975','green'],['Hypertension','SNOMED 38341003','green'],['HbA1c','LOINC 4548-4','green'],['pain killer ⚠','— NOT CODED','red']].map(([t,c,cl])=>`<div style="padding:5px 10px;border-right:1px solid #E0D8CC;font-family:'JetBrains Mono',monospace;font-size:9.5px;"><div style="color:#3A2E18;">${t}</div><div style="color:${cl==='red'?'#B91C1C':'#166534'};font-weight:700;">${c}</div></div>`).join('')}
+      </div>
+    </div>
+  </div>
+  <!-- Architecture insights -->
+  <div>
+    <div class="step" style="background:var(--primary);border-radius:8px 8px 0 0;padding:12px 18px;">
+      <div style="font-size:15px;font-weight:700;color:white;">OpenMRS Architecture Insights</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;padding:14px 18px;">
+      ${[
+        {t:'Modular Design',c:'tl',b:'Each widget pulls from the shared clinical data repository. Add or remove widgets without rebuilding the system.'},
+        {t:'Open Source',c:'or',b:'Deployed in 42+ countries — adaptable for Jordan\'s context. Used in several Jordanian health projects.'},
+        {t:'Concept System',c:'in',b:'Uses a concept dictionary — every clinical data point has a coded concept (RxNorm, SNOMED, LOINC).'},
+        {t:'Pharmacy Module',c:'gr',b:'Tracks prescriptions, dispensing history, drug stock, and expiry — connects to clinical medication records.'},
+        {t:'Key Principle',c:'ro',b:'Modular architecture = update one component without breaking others. Each widget has its own data adapter.'},
+      ].map((item,i)=>`<div class="step" style="margin-bottom:12px;padding:10px 14px;background:var(--card2);border-radius:6px;border-left:3px solid ${C[item.c]};">
+        <div style="font-size:14px;font-weight:700;color:${C[item.c]};margin-bottom:3px;">${item.t}</div>
+        <div style="font-size:13.5px;color:var(--dark2);line-height:1.5;">${item.b}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ── HAKEEM STATS ──────────────────────────────────
+function bHakeem(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:12px;">
+<div class="g4" style="margin-bottom:16px;">
+${s.stats.map((st,i)=>`<div class="step stat-card">
+  <div class="stat-num" style="color:${C[st.col]};">${st.n}</div>
+  <div class="stat-lbl">${st.l.replace(/\n/,'<br>')}</div>
+</div>`).join('')}
+</div>
+<div class="g3" style="gap:13px;">
+${s.facts.map((f,i)=>`<div class="step card c-${i%2===0?'tl':'or'}" style="padding:15px 18px;">
+  <div style="font-size:24px;margin-bottom:8px;">${f.i}</div>
+  <div style="font-size:14px;font-weight:700;color:${i%2===0?'var(--teal)':'var(--orange)'};margin-bottom:6px;">${f.t}</div>
+  <div style="font-size:13px;color:var(--dark2);line-height:1.55;">${f.d}</div>
+</div>`).join('')}
+</div>
+</div>`+sf(s.id);}
+
+// ── HAKEEM APPS ───────────────────────────────────
+function bHakeemApps(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding:10px 30px 10px;">
+<div class="g2" style="gap:20px;height:100%;">
+  <!-- My Hakeem -->
+  <div class="step">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span style="font-size:28px;">📱</span>
+      <span style="font-family:'Instrument Serif',serif;font-size:24px;color:var(--teal);">My Hakeem — Patient Portal</span>
+    </div>
+    <div style="font-size:14px;color:var(--dark2);margin-bottom:14px;">Web + mobile service — patients access their own EHR data from any Hakeem-connected facility using their national ID.</div>
+    <!-- Mini phone mockup -->
+    <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">
+      <div style="background:#1A1A1A;border-radius:16px;padding:5px;flex-shrink:0;">
+        <div style="background:white;border-radius:12px;width:170px;overflow:hidden;">
+          <div style="background:#0A8A7C;padding:8px 10px;"><div style="color:white;font-size:11px;font-weight:800;">My Hakeem</div><div style="color:rgba(255,255,255,.6);font-size:9.5px;">Hussain · 58M</div></div>
+          <div style="padding:8px 10px;">
+            <div style="font-size:9px;font-weight:800;color:var(--orange);letter-spacing:.5px;margin-bottom:5px;">ACTIVE MEDICATIONS</div>
+            ${['Metformin 1000mg · BID','Amlodipine 5mg · OD','Atorvastatin 20mg · OD'].map(m=>`<div style="padding:3px 6px;border-left:3px solid var(--teal);margin-bottom:3px;font-size:9px;background:#F8F8F8;font-family:'JetBrains Mono',monospace;">${m}</div>`).join('')}
+            <div style="font-size:9px;font-weight:800;color:var(--orange);letter-spacing:.5px;margin:7px 0 4px;">LABS</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
+              ${[['HbA1c','8.9% ↑','#FEE2E2','#B91C1C'],['eGFR','52','#FEF3C7','#92400E']].map(([l,v,bg,tc])=>`<div style="background:${bg};padding:3px 6px;border-radius:3px;font-size:9px;font-family:'JetBrains Mono',monospace;"><div style="color:#888;">${l}</div><div style="color:${tc};font-weight:700;">${v}</div></div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="g2" style="gap:7px;grid-template-columns:1fr 1fr;">
+          ${[['💊','Medications','tl'],['🧪','Lab Results','in'],['⚠','Allergies','ro'],['📅','Appointments','or'],['🏥','Radiology','pl'],['💉','Immunizations','go']].map(([icon,lbl,c])=>`<div style="text-align:center;padding:8px 4px;background:${CL[c]};border-radius:6px;border:1px solid var(--border);"><div style="font-size:18px;">${icon}</div><div style="font-size:10.5px;font-weight:700;color:${C[c]};margin-top:3px;">${lbl}</div></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Dr@Hakeem -->
+  <div class="step">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+      <span style="font-size:28px;">👨‍⚕️</span>
+      <span style="font-family:'Instrument Serif',serif;font-size:24px;color:var(--indigo);">Dr@Hakeem — Clinician App</span>
+    </div>
+    <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">
+      <div style="background:#1A1A1A;border-radius:16px;padding:5px;flex-shrink:0;">
+        <div style="background:white;border-radius:12px;width:170px;overflow:hidden;">
+          <div style="background:#1D4ED8;padding:8px 10px;"><div style="color:white;font-size:11px;font-weight:800;">Dr@Hakeem</div><div style="color:rgba(255,255,255,.6);font-size:9.5px;">Pharmacist K.Ahmad</div></div>
+          <div style="padding:6px 10px;">
+            <div style="font-size:9px;font-weight:800;color:var(--orange);margin-bottom:5px;">MY PATIENT LIST</div>
+            ${[['HM','Hussain M.','DM2/CKD','REVIEW','#FEF3C7','#92400E'],['LA','Leila A.','Warfarin','URGENT','#FEE2E2','#B91C1C']].map(([i,n,dx,f,bg,fc])=>`<div style="display:flex;align-items:center;gap:5px;padding:4px 0;border-bottom:1px solid #F0EDE8;">
+              <div style="width:22px;height:22px;border-radius:50%;background:#166534;color:white;font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center;">${i}</div>
+              <div style="flex:1;"><div style="font-size:9.5px;font-weight:700;">${n}</div><div style="font-size:8.5px;color:#888;font-family:'JetBrains Mono',monospace;">${dx}</div></div>
+              <div style="padding:1px 5px;border-radius:3px;font-size:8.5px;font-weight:700;background:${bg};color:${fc};">${f}</div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="t-sec" style="margin-bottom:8px;">Key Features</div>
+        ${['First national physician app in Jordan — Android & iOS','Access patient history via national ID from any Hakeem facility','View: vital signs, allergies, health problems, lab results','View: medications, radiology, vaccination, appointment schedule','Track daily appointment schedules and patient notes remotely','MOH & Royal Medical Services physicians — active deployment'].map(f=>`<div style="display:flex;gap:7px;margin-bottom:6px;">
+          <span style="color:var(--indigo);font-weight:700;font-size:14px;">▸</span>
+          <span style="font-size:13.5px;color:var(--dark2);line-height:1.4;">${f}</span>
+        </div>`).join('')}
+        <div style="margin-top:8px;font-size:11px;font-style:italic;color:var(--muted);">Source: ehs.com.jo/electronic-services/drhakeem-mobile-app · Google Play Store</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ── FOUR PILLARS ──────────────────────────────────
+function bFourPillars(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:14px;">
+<div class="g4" style="gap:16px;margin-bottom:16px;">
+${s.pillars.map((p,i)=>`<div class="step card c-${p.col}" style="padding:20px 18px;text-align:center;">
+  <div style="font-size:36px;margin-bottom:10px;">${p.icon}</div>
+  <div style="font-family:'Instrument Serif',serif;font-size:20px;color:${C[p.col]};margin-bottom:10px;">${p.t}</div>
+  <div style="font-size:13.5px;color:var(--dark2);line-height:1.65;">${p.b}</div>
+</div>`).join('')}
+</div>
+<div class="step"><div class="insight">⚖ ${s.pharmacy}</div></div>
+</div>`+sf(s.id);}
+
+// ── DATA QUALITY ──────────────────────────────────
+function bDataQuality(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+${s.dims.map((d,i)=>`<div class="step" style="display:grid;grid-template-columns:140px 1fr 1fr;margin-bottom:7px;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow);">
+  <div style="background:${C[d.col]};padding:12px 14px;display:flex;flex-direction:column;justify-content:center;">
+    <div style="font-size:24px;margin-bottom:5px;">${d.i}</div>
+    <div style="font-size:14px;font-weight:800;color:white;">${d.d}</div>
+    <div style="font-size:11px;color:rgba(255,255,255,.65);margin-top:3px;font-style:italic;">${d.def}</div>
+  </div>
+  <div style="padding:10px 14px;background:var(--card);border-right:1px solid var(--border);">
+    <div style="font-size:10.5px;font-weight:700;color:var(--rose);letter-spacing:.5px;margin-bottom:4px;">FAILURE EXAMPLE</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#B91C1C;background:#FEF2F2;padding:6px 10px;border-radius:4px;line-height:1.5;">${d.fail}</div>
+  </div>
+  <div style="padding:10px 14px;background:var(--card);">
+    <div style="font-size:10.5px;font-weight:700;color:var(--green);letter-spacing:.5px;margin-bottom:4px;">PHARMACY CONSEQUENCE</div>
+    <div style="font-size:13px;color:var(--dark2);line-height:1.5;">${d.cons}</div>
+  </div>
+</div>`).join('')}
+</div>`+sf(s.id);}
+
+// ── SECURITY ───────────────────────────────────────
+function bSecurity(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+<div class="g2" style="gap:14px;margin-bottom:14px;">
+${s.controls.map((c,i)=>`<div class="step" style="display:flex;gap:12px;padding:14px 18px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);">
+  <div style="font-size:28px;flex-shrink:0;">${c.i}</div>
+  <div>
+    <div style="font-size:14.5px;font-weight:700;color:${C[c.col]};margin-bottom:5px;">${c.t}</div>
+    <div style="font-size:13.5px;color:var(--dark2);line-height:1.6;">${c.b}</div>
+  </div>
+</div>`).join('')}
+</div>
+<div class="step">
+<div class="t-sec">RBAC Permission Matrix</div>
+<table class="dt" style="font-size:12.5px;">
+  <tr><th style="background:var(--dark);width:200px;">Action</th><th style="background:var(--teal);">Pharmacist</th><th style="background:var(--orange);">Technician</th><th style="background:var(--indigo);">Physician</th><th style="background:var(--plum);">Intern</th></tr>
+  ${s.rbac.map(r=>`<tr><td style="font-weight:600;font-size:12.5px;">${r.a}</td><td style="text-align:center;font-size:16px;">${r.ph}</td><td style="text-align:center;font-size:16px;">${r.tc}</td><td style="text-align:center;font-size:16px;">${r.dr}</td><td style="text-align:center;font-size:16px;">${r.in}</td></tr>`).join('')}
+</table>
+</div>
+</div>`+sf(s.id);}
+
+// ── CHALLENGES ─────────────────────────────────────
+function bChallenges(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+${s.chs.map((c,i)=>`<div class="step" style="display:grid;grid-template-columns:148px 1fr 1fr;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--border);margin-bottom:8px;box-shadow:var(--shadow);">
+  <div style="background:${C[c.col]};padding:12px 14px;display:flex;flex-direction:column;justify-content:center;">
+    <div style="font-size:24px;margin-bottom:5px;">${c.i}</div>
+    <div style="font-size:13.5px;font-weight:800;color:white;line-height:1.3;">${c.c}</div>
+  </div>
+  <div style="padding:10px 14px;background:var(--card);border-right:1px solid var(--border);">
+    <div style="font-size:10px;font-weight:700;color:var(--rose);letter-spacing:.5px;margin-bottom:4px;">ROOT CAUSE</div>
+    <div style="font-size:13px;color:var(--dark2);line-height:1.5;">${c.ca}</div>
+  </div>
+  <div style="padding:10px 14px;background:var(--card);">
+    <div style="font-size:10px;font-weight:700;color:var(--teal);letter-spacing:.5px;margin-bottom:4px;">MITIGATION STRATEGY</div>
+    <div style="font-size:13px;color:var(--dark2);line-height:1.5;">${c.mi}</div>
+  </div>
+</div>`).join('')}
+</div>`+sf(s.id);}
+
+// ── CASE ───────────────────────────────────────────
+function bCase(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+<div class="step"><div class="hbox hbox-in" style="margin-bottom:13px;font-size:14px;"><strong>📋 Case:</strong> ${s.scenario}</div></div>
+<div class="g2" style="gap:12px;">
+${s.steps.map((st,i)=>`<div class="step cs">
+  <div class="cs-hd" style="background:${C[st.col]};">
+    <div class="csn">${st.n}</div>
+    <span style="font-size:18px;">${st.i}</span>
+    <div class="cst">Step ${st.n}: ${st.t}</div>
+  </div>
+  <div class="cs-bd">
+    <div class="cs-body">${st.b}</div>
+    <div class="cs-q">💬 ${st.q}</div>
+  </div>
+</div>`).join('')}
+</div>
+</div>`+sf(s.id);}
+
+// ── RBAC DETAIL ────────────────────────────────────
+function bRBACDetail(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:12px;">
+<div class="g2" style="gap:18px;">
+  <div>
+    <div class="t-sec">Patient Identity Management</div>
+    ${s.identity.map((item,i)=>`<div class="step" style="margin-bottom:13px;">
+      <div style="font-size:15px;font-weight:700;color:var(--indigo);margin-bottom:5px;">${item.l}</div>
+      <div style="font-size:14px;color:var(--dark2);line-height:1.65;">${item.b}</div>
+    </div>`).join('')}
+  </div>
+  <div>
+    <div class="t-sec">RBAC in the Hakeem Context</div>
+    <div class="step">
+      <div style="background:#1A1830;border-radius:var(--r);padding:22px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:2.1;">
+        <span style="color:var(--orange);">PHARMACIST</span> <span style="color:#888;">K.Ahmad →</span><br>
+        &nbsp;&nbsp;<span style="color:#86EFAC;">✓ view</span> &nbsp;<span style="color:#86EFAC;">✓ verify</span> &nbsp;<span style="color:#86EFAC;">✓ dispense</span><br>
+        &nbsp;&nbsp;<span style="color:#4A4870;">✗ prescribe</span> &nbsp;<span style="color:#4A4870;">✗ edit diagnosis</span><br><br>
+        <span style="color:var(--orange);">TECHNICIAN</span> <span style="color:#888;">R.Hasan →</span><br>
+        &nbsp;&nbsp;<span style="color:#86EFAC;">✓ view</span> &nbsp;<span style="color:#86EFAC;">✓ prepare</span><br>
+        &nbsp;&nbsp;<span style="color:#4A4870;">✗ verify</span> &nbsp;<span style="color:#4A4870;">✗ dispense independently</span><br><br>
+        <span style="color:#FDE68A;">⚠ AUDIT TRAIL (immutable)</span><br>
+        <span style="color:#6B6888;">16-Apr-2025 09:42 · K.Ahmad viewed<br>16-Apr-2025 09:44 · K.Ahmad verified</span>
+      </div>
+    </div>
+    <div class="step" style="margin-top:12px;"><div class="insight">RBAC case study: if a technician uses a pharmacist's credentials to verify an order, the legal accountability falls on the pharmacist — regardless of who physically acted.</div></div>
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ── MED REC ────────────────────────────────────────
+function bMedRec(s){
+  const stepCols=['or','tl','in','ro','pl','go'];
+  return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+<div class="g3" style="gap:12px;">
+${s.steps.map((st,i)=>`<div class="step" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);">
+  <div style="background:${C[stepCols[i]]};padding:10px 16px;display:flex;align-items:center;gap:10px;">
+    <div style="width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:white;">${i+1}</div>
+    <span style="font-size:14.5px;font-weight:700;color:white;">${st.s}</span>
+  </div>
+  <div style="padding:13px 16px;">
+    <div style="font-size:13.5px;color:var(--dark2);line-height:1.6;margin-bottom:8px;">${st.d}</div>
+    <div style="font-size:11px;font-weight:700;color:${C[stepCols[i]]};letter-spacing:.3px;">BY: ${st.w}</div>
+  </div>
+</div>`).join('')}
+</div>
+</div>`+sf(s.id);}
+
+// ── TERMINOLOGY ────────────────────────────────────
+function bTerminology(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:13px;">
+${s.stds.map((st,i)=>`<div class="step" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);">
+  <div style="background:${C[st.col]};padding:11px 13px;text-align:center;">
+    <div style="font-family:'Instrument Serif',serif;font-size:20px;color:white;font-weight:400;">${st.n}</div>
+    <div style="font-size:10px;color:rgba(255,255,255,.65);margin-top:2px;">${st.sc}</div>
+  </div>
+  <div style="padding:11px 13px;">
+    <div style="font-size:12.5px;color:var(--dark2);line-height:1.5;margin-bottom:9px;">${st.what}</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;background:${CL[st.col]};color:${C[st.col]};padding:6px 8px;border-radius:4px;white-space:pre-line;line-height:1.7;">${st.ex}</div>
+  </div>
+</div>`).join('')}
+</div>
+<div class="step"><div class="insight">📐 ${s.principle}</div></div>
+</div>`+sf(s.id);}
+
+// ── INTEGRATION ────────────────────────────────────
+function bIntegration(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:12px;">
+<div class="g2" style="gap:18px;">
+  <div>
+    <div class="t-sec">Message Flow Architecture</div>
+    ${s.flow.map((f,i)=>`<div class="step flow-row">
+      <div class="flow-from" style="background:${CL[f.col]};color:${C[f.col]};">${f.f}</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-msg">${f.m}</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-to" style="background:${CL[f.col]};color:${C[f.col]};border:1.5px solid ${C[f.col]};">${f.t}</div>
+    </div>`).join('')}
+  </div>
+  <div>
+    <div class="step"><div class="t-sec">Critical Failure Points</div>
+    ${s.fails.map((fp,i)=>`<div style="display:flex;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--rose);border-radius:0 var(--r-sm) var(--r-sm) 0;margin-bottom:8px;">
+      <span style="color:var(--rose);font-weight:700;flex-shrink:0;">⚠</span>
+      <span style="font-size:13.5px;color:var(--dark2);line-height:1.5;">${fp}</span>
+    </div>`).join('')}
+    </div>
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ── ALERT FATIGUE ──────────────────────────────────
+function bAlertFatigue(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:12px;">
+<div class="g3" style="gap:14px;margin-bottom:14px;">
+${s.data.map((d,i)=>`<div class="step stat-card">
+  <div class="stat-num" style="color:${C[d.col]};">${d.s}</div>
+  <div class="stat-lbl">${d.l}</div>
+</div>`).join('')}
+</div>
+<div class="g2" style="gap:16px;">
+  <div>
+    <div class="t-sec">The Problem</div>
+    ${s.problems.map((p,i)=>`<div class="step" style="padding:12px 16px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--rose);border-radius:0 var(--r-sm) var(--r-sm) 0;margin-bottom:9px;">
+      <div style="font-size:14.5px;font-weight:700;color:var(--dark);margin-bottom:4px;">${p.t}</div>
+      <div style="font-size:13.5px;color:var(--dark2);line-height:1.5;">${p.b}</div>
+    </div>`).join('')}
+  </div>
+  <div>
+    <div class="t-sec">Evidence-Based Solutions</div>
+    ${s.solutions.map((sol,i)=>`<div class="step" style="display:flex;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--teal);border-radius:0 var(--r-sm) var(--r-sm) 0;margin-bottom:8px;">
+      <span style="color:var(--teal);font-weight:700;flex-shrink:0;">✓</span>
+      <span style="font-size:13.5px;color:var(--dark2);line-height:1.5;">${sol}</span>
+    </div>`).join('')}
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ── PORTALS ────────────────────────────────────────
+function bPortals(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:12px;">
+<div class="g2" style="gap:18px;">
+  <div>
+    <div class="t-sec">My Hakeem as a Pharmacy Consultation Tool</div>
+    ${s.portal.map((p,i)=>`<div class="step card c-tl" style="padding:13px 18px;margin-bottom:9px;">
+      <div style="font-size:14.5px;font-weight:700;color:var(--teal);margin-bottom:4px;">${p.t}</div>
+      <div style="font-size:13.5px;color:var(--dark2);line-height:1.6;">${p.b}</div>
+    </div>`).join('')}
+  </div>
+  <div>
+    <div class="t-sec">EHR Analytics for Pharmacy Stewardship</div>
+    ${s.analytics.map((a,i)=>`<div class="step" style="display:flex;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--orange);border-radius:0 var(--r-sm) var(--r-sm) 0;margin-bottom:8px;">
+      <span style="font-size:16px;flex-shrink:0;">📊</span>
+      <span style="font-size:13.5px;color:var(--dark2);line-height:1.5;">${a}</span>
+    </div>`).join('')}
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ── DOWNTIME ────────────────────────────────────────
+function bDowntime(s){const phC=['tl','or','in'];return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+<div class="g3" style="gap:14px;margin-bottom:14px;">
+${s.phases.map((ph,i)=>`<div class="step" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);">
+  <div style="background:${C[phC[i]]};padding:12px 16px;display:flex;align-items:center;gap:10px;">
+    <span style="font-size:24px;">${ph.i}</span>
+    <span style="font-size:15px;font-weight:800;color:white;">${ph.p}</span>
+  </div>
+  <div style="padding:13px 16px;">
+    ${ph.actions.map(a=>`<div style="display:flex;gap:8px;margin-bottom:7px;">
+      <span style="color:${C[phC[i]]};font-weight:700;flex-shrink:0;">▸</span>
+      <span style="font-size:13px;color:var(--dark2);line-height:1.5;">${a}</span>
+    </div>`).join('')}
+  </div>
+</div>`).join('')}
+</div>
+<div class="step"><div class="insight">⚡ ${s.principle}</div></div>
+</div>`+sf(s.id);}
+
+// ── SUCCESS ────────────────────────────────────────
+function bSuccess(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:12px;">
+${s.factors.map((f,i)=>`<div class="step" style="display:flex;gap:16px;padding:13px 18px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:9px;box-shadow:var(--shadow);">
+  <div style="font-size:30px;flex-shrink:0;width:44px;text-align:center;padding-top:2px;">${f.i}</div>
+  <div>
+    <div style="font-size:15px;font-weight:700;color:${C[f.col]};margin-bottom:4px;">${f.f}</div>
+    <div style="font-size:14px;color:var(--dark2);line-height:1.6;">${f.e}</div>
+  </div>
+</div>`).join('')}
+</div>`+sf(s.id);}
+
+// ── SYNTHESIS ───────────────────────────────────────
+function bSynthesis(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:12px;">
+<div class="g3" style="gap:15px;margin-bottom:16px;">
+${s.pillars.map((p,i)=>`<div class="step card c-${p.col}" style="padding:20px 18px;">
+  <div style="font-size:30px;margin-bottom:10px;">${p.i}</div>
+  <div style="font-family:'Instrument Serif',serif;font-size:22px;color:${C[p.col]};margin-bottom:12px;">${p.t}</div>
+  ${p.points.map(pt=>`<div style="display:flex;gap:8px;margin-bottom:7px;">
+    <span style="color:${C[p.col]};font-weight:700;flex-shrink:0;">▸</span>
+    <span style="font-size:13.5px;color:var(--dark2);line-height:1.4;">${pt}</span>
+  </div>`).join('')}
+</div>`).join('')}
+</div>
+<div class="step" style="text-align:center;padding:18px 30px;background:var(--primary);border-radius:var(--r);">
+  <div style="font-family:'Instrument Serif',serif;font-size:17px;font-style:italic;color:rgba(255,255,255,.9);line-height:1.7;">"${s.statement}"</div>
+</div>
+</div>`+sf(s.id);}
+
+// ── SELF-CHECK ─────────────────────────────────────
+function bSelfCheck(s){return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+<div class="g2" style="gap:16px;">
+  <div>
+    <div class="t-sec">Reflection Questions</div>
+    ${s.qs.map((q,i)=>`<div class="step qb">
+      <div class="qn">Q${i+1}</div>
+      <div class="qt">${q.q}</div>
+      <div class="qh">💡 ${q.h}</div>
+      <div style="clear:both;"></div>
+    </div>`).join('')}
+  </div>
+  <div>
+    <div class="step"><div class="t-sec">Key References</div>
+    ${s.refs.map((r,i)=>`<div style="display:flex;gap:9px;padding:7px 13px;background:var(--card);border:1px solid var(--border);border-radius:5px;margin-bottom:7px;">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--orange);flex-shrink:0;">[${i+1}]</span>
+      <span style="font-size:13px;color:var(--dark2);line-height:1.5;">${r}</span>
+    </div>`).join('')}
+    </div>
+    <div class="step" style="margin-top:12px;"><div class="insight">These questions map to Workshop 1 Stations 1–4. Answer all five before attending the breakout room session.</div></div>
+    <div class="step" style="margin-top:14px;text-align:center;">
+      <button class="dl-btn" onclick="generateDOCX()">⬇ Download Complete Lecture Notes (DOCX)</button>
+    </div>
+    <div class="step" style="margin-top:10px;text-align:center;font-size:11.5px;color:var(--muted);">
+      Dr. Samar J. Melhem · University of Jordan · School of Pharmacy · sa.melhem@ju.edu.jo · Office 225
+    </div>
+  </div>
+</div>
+</div>`+sf(s.id);}
+
+// ══════════════════════════════════════════════
+// DOCX GENERATOR
+// ══════════════════════════════════════════════
+async function generateDOCX(){
+  const btn=event?.target;
+  if(btn){btn.textContent='⏳ Generating…';btn.disabled=true;}
+
+  function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function p2(t,sty='Normal'){return`<w:p><w:pPr><w:pStyle w:val="${sty}"/></w:pPr><w:r><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`;}
+  function h1(t){return p2(t,'Heading1');}
+  function h2(t){return p2(t,'Heading2');}
+  function h3(t){return p2(t,'Heading3');}
+  function blt(t){return`<w:p><w:pPr><w:pStyle w:val="ListBullet"/></w:pPr><w:r><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`;}
+
+  let body=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+${h1('EHR Foundations — Complete Lecture Notes')}
+${p2('Dr. Samar J. Melhem | Assistant Professor of Digital Health & Health Informatics')}
+${p2('School of Pharmacy | University of Jordan | Amman')}
+${p2('sa.melhem@ju.edu.jo | Office 225 | Informatics in Pharmacy Practice | 5th Year B.Pharm')}
+<w:p/>`;
+
+  SL.forEach(s=>{
+    body+=h2(`SLIDE ${s.id}: ${s.title||''}`);
+    if(s.sub)body+=p2(s.sub);
+    switch(s.type){
+      case'objectives': s.items.forEach(i=>blt(`${i.n}. ${i.t}`)); break;
+      case'roadmap': s.items.forEach(i=>{body+=blt(`Section ${i.l}: ${i.t} — ${i.s} (${i.tm})`)}); break;
+      case'health-record':
+        body+=p2(`Definition: ${s.def}`);
+        body+=h3('Why Pharmacists Need Health Records');
+        s.why.forEach(w=>{body+=blt(`${w.t}: ${w.b}`)});
+        body+=h3('Evolution of Health Records');
+        s.timeline.forEach(t=>{body+=blt(`${t.era}: ${t.name} — ${t.desc}`)});
+        break;
+      case'comparison':
+        s.rows.forEach(r=>{body+=p2(`${r.a}: EMR — ${r.emr} | EHR — ${r.ehr} | PHR — ${r.phr} | EPR — ${r.epr}`)});
+        body+=p2(`Key Insight: ${s.insight}`);
+        break;
+      case'deep-dive':
+        body+=p2(`Definition: ${s.def}`);
+        s.features.forEach(f=>{body+=blt(`${f.t}: ${f.b}`)});
+        body+=p2(`Pharmacy Implication: ${s.pharmacy}`);
+        s.examples.forEach(e=>{body+=blt(e)});
+        break;
+      case'two-up':
+        [s.left,s.right].forEach(p3=>{
+          body+=h3(`${p3.lbl} — ${p3.title}`);
+          body+=p2(p3.def);
+          p3.points.forEach(pt=>{body+=blt(pt)});
+          body+=p2(`Jordan: ${p3.jor}`);
+        });
+        break;
+      case'architecture':
+        s.layers.forEach(l=>{body+=h3(`Layer ${l.n}: ${l.t}`);body+=p2(l.s);body+=p2(`Pharmacy: ${l.ph}`)});
+        break;
+      case'components':
+        s.comps.forEach(c=>{body+=h3(c.t);body+=p2(c.b)});
+        break;
+      case'data-types':
+        s.types.forEach(t=>{body+=h3(`${t.type}: ${t.def}`);t.examples.forEach(e=>{body+=blt(e)});body+=p2(t.safe)});
+        body+=h3('Minimum Safe Medication Data Model');
+        s.model.forEach(f=>{body+=blt(f)});
+        break;
+      case'openemr':
+        body+=p2('Patient: Hussain Mohammad | ID: 9876-543-210 | 58M | Dr. Nour Al-Rashidi | Nephrology OPD');
+        body+=p2('OpenEMR Sections: (1) Patient Banner · (2) Allergy List · (3) Active Medications · (4) Problem List · (5) Timestamp');
+        body+=p2('Red Flags: Free-text sulfonamide allergy | Duplicate metformin entries | "pain killer" free-text medication | Atorvastatin missing dose');
+        break;
+      case'openmrs':
+        body+=p2('Widgets: Vitals | Medications | Lab Results | Allergy | Clinical Notes | Appointments | Pharmacy Module');
+        body+=p2('Key Feature: Concept dictionary codes all clinical data (RxNorm, SNOMED, LOINC)');
+        break;
+      case'hakeem':
+        s.stats.forEach(st=>{body+=blt(`${st.n}: ${st.l.replace(/\n/,' ')}`)});
+        s.facts.forEach(f=>{body+=blt(`${f.t}: ${f.d}`)});
+        break;
+      case'four-pillars':
+        s.pillars.forEach(p3=>{body+=h3(p3.t);body+=p2(p3.b)});
+        body+=p2(`Pharmacy Note: ${s.pharmacy}`);
+        break;
+      case'data-quality':
+        s.dims.forEach(d=>{body+=h3(`${d.d}: ${d.def}`);body+=p2(`Failure: ${d.fail}`);body+=p2(`Consequence: ${d.cons}`)});
+        break;
+      case'security':
+        s.controls.forEach(c=>{body+=h3(c.t);body+=p2(c.b)});
+        body+=h3('RBAC Matrix');
+        s.rbac.forEach(r=>{body+=p2(`${r.a}: Pharmacist ${r.ph} | Tech ${r.tc} | Physician ${r.dr} | Intern ${r.in}`)});
+        break;
+      case'challenges':
+        s.chs.forEach(c=>{body+=h3(c.c);body+=p2(`Cause: ${c.ca}`);body+=p2(`Mitigation: ${c.mi}`)});
+        break;
+      case'case':
+        body+=p2(`Case: ${s.scenario}`);
+        s.steps.forEach(st=>{body+=h3(`Step ${st.n}: ${st.t}`);body+=p2(st.b);body+=p2(`Discussion: ${st.q}`)});
+        break;
+      case'rbac-detail':
+        s.identity.forEach(i=>{body+=h3(i.l);body+=p2(i.b)});
+        break;
+      case'med-rec':
+        s.steps.forEach(st=>{body+=h3(`Step: ${st.s}`);body+=p2(st.d);body+=p2(`By: ${st.w}`)});
+        break;
+      case'terminology':
+        s.stds.forEach(st=>{body+=h3(`${st.n} — ${st.sc}`);body+=p2(st.what);body+=p2(`Example: ${st.ex}`)});
+        body+=p2(`Principle: ${s.principle}`);
+        break;
+      case'integration':
+        s.flow.forEach(f=>{body+=blt(`${f.f} → ${f.t}: ${f.m}`)});
+        body+=h3('Failure Points');
+        s.fails.forEach(f=>{body+=blt(f)});
+        break;
+      case'alert-fatigue':
+        s.data.forEach(d=>{body+=p2(`${d.s}: ${d.l}`)});
+        s.problems.forEach(p3=>{body+=h3(p3.t);body+=p2(p3.b)});
+        s.solutions.forEach(sol=>{body+=blt(sol)});
+        break;
+      case'portals':
+        s.portal.forEach(p3=>{body+=h3(p3.t);body+=p2(p3.b)});
+        s.analytics.forEach(a=>{body+=blt(a)});
+        break;
+      case'downtime':
+        s.phases.forEach(ph=>{body+=h3(`${ph.p} Phase`);ph.actions.forEach(a=>{body+=blt(a)})});
+        body+=p2(`Principle: ${s.principle}`);
+        break;
+      case'success':
+        s.factors.forEach(f=>{body+=h3(f.f);body+=p2(f.e)});
+        break;
+      case'synthesis':
+        s.pillars.forEach(p3=>{body+=h3(p3.t);p3.points.forEach(pt=>{body+=blt(pt)})});
+        body+=p2(s.statement);
+        break;
+      case'self-check':
+        s.qs.forEach((q,i)=>{body+=p2(`Q${i+1}: ${q.q}`);body+=p2(`Hint: ${q.h}`)});
+        body+=h3('References');
+        s.refs.forEach((r,i)=>{body+=p2(`[${i+1}] ${r}`)});
+        break;
+    }
+    if(s.notes){body+=`<w:p><w:pPr><w:pStyle w:val="Note"/></w:pPr><w:r><w:t xml:space="preserve">Speaker Notes: ${esc(s.notes)}</w:t></w:r></w:p>`;}
+    body+=`<w:p/>`;
+  });
+  body+=`<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>`;
+
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="26"/><w:color w:val="2E2C3D"/></w:rPr><w:pPr><w:spacing w:after="100"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="280" w:after="140"/></w:pPr><w:rPr><w:b/><w:sz w:val="44"/><w:color w:val="2E1760"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="220" w:after="100"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/><w:color w:val="0A8A7C"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="160" w:after="80"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/><w:color w:val="F4622A"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/><w:ind w:left="360" w:hanging="360"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Normal"/><w:pPr><w:shd w:val="clear" w:fill="F0F4FF"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:rPr><w:i/><w:sz w:val="20"/><w:color w:val="6B6880"/></w:rPr></w:style>
+</w:styles>`;
+
+  const rels=`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const docRels=`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const types=`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+
+  const zip=new JSZip();
+  zip.file('_rels/.rels',rels);
+  zip.file('[Content_Types].xml',types);
+  zip.file('word/_rels/document.xml.rels',docRels);
+  zip.file('word/styles.xml',styles);
+  zip.file('word/document.xml',body);
+  const blob=await zip.generateAsync({type:'blob'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  a.download='EHR_Foundations_Lecture_Notes_Dr_Samar_Melhem.docx';
+  a.click();URL.revokeObjectURL(url);
+  if(btn){btn.textContent='⬇ Download Complete Lecture Notes (DOCX)';btn.disabled=false;}
+}
+
+
+// ── INTERACTIVE CASE BUILDER ─────────────────────────────
+function bICase(s){
+  const colBg={ro:'var(--lr)',or:'var(--lo)',tl:'var(--lt)',gr:'var(--lg)',in:'var(--li)',pl:'var(--lpl)',go:'var(--lgo)'};
+  const iconsHtml = s.qs.map((q,i)=>`
+<div class="ic-q-wrap step" id="icw${s.id}_${i}">
+  <div class="ic-q-hd" onclick="toggleIC(${s.id},${i})">
+    <div class="ic-q-num" style="background:${CL[q.col]};color:${C[q.col]};">${i+1}</div>
+    <div class="ic-q-text">${q.q}</div>
+    <div class="ic-q-chevron" id="chev${s.id}_${i}">▼</div>
+  </div>
+  <div class="ic-answer" id="ica${s.id}_${i}">
+    <div class="ic-answer-inner">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span style="font-size:22px;">${q.icon}</span>
+        <span style="font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:${C[q.col]};">Answer</span>
+      </div>
+      <div class="ic-a-text">${q.a}</div>
+      <div class="ic-tip" style="background:${CL[q.col]};border:1.5px solid ${C[q.col]};">
+        <div style="font-size:11px;font-weight:800;color:${C[q.col]};letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;">💡 Clinical Tip</div>
+        <div style="font-size:13px;color:var(--dark2);line-height:1.6;">${q.tip}</div>
+      </div>
+    </div>
+  </div>
+</div>`).join('');
+
+  return sh(s.title,s.sub,s.id)+`
+<div class="ca" style="padding-top:10px;">
+  <div class="step">
+    <div class="ic-pat-bar">
+      <div class="ic-pat-av">${s.patient.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+      <div class="ic-pat-info">
+        <div class="n">${s.patient.name} &nbsp;<span style="font-weight:300;opacity:.7;">${s.patient.age}</span></div>
+        <div class="d">ID: ${s.patient.id} &nbsp;·&nbsp; ${s.patient.setting}</div>
+      </div>
+      <div style="margin-left:auto;">
+        <span class="ic-badge" style="background:${CL[s.col]};color:${C[s.col]};border:1.5px solid ${C[s.col]};">${s.badge}</span>
+      </div>
+    </div>
+    <div class="ic-scenario" style="background:var(--li);border:1.5px solid ${C.in};">${s.scenario}</div>
+  </div>
+  <div style="overflow-y:auto;max-height:calc(100% - 10px);">
+  ${iconsHtml}
+  </div>
+</div>`+sf(s.id);
+}
+
+function toggleIC(sid,qid){
+  const ans=document.getElementById('ica'+sid+'_'+qid);
+  const chev=document.getElementById('chev'+sid+'_'+qid);
+  if(!ans)return;
+  const open=ans.classList.contains('open');
+  ans.classList.toggle('open',!open);
+  chev.classList.toggle('open',!open);
+  // prevent slide advance when clicking inside case
+}
+
+
+// INIT
+render(0);scale();
+</script>
+</body>
+</html>
